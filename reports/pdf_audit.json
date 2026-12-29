@@ -1,0 +1,1005 @@
+[
+  {
+    "ticker": "X5",
+    "year": 2025,
+    "page": 10,
+    "key": "revenue",
+    "status": "ocr",
+    "inputs": [
+      4642034
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2025,
+    "page": 10,
+    "key": "profit",
+    "status": "ocr",
+    "inputs": [
+      83139
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2025,
+    "page": 10,
+    "key": "operating",
+    "status": "ocr",
+    "inputs": [
+      247644
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2025,
+    "page": 9,
+    "key": "assets",
+    "status": "ocr",
+    "inputs": [
+      1925482
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2025,
+    "page": 9,
+    "key": "equity",
+    "status": "ocr",
+    "inputs": [
+      96911
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2025,
+    "page": 9,
+    "key": "ca",
+    "status": "ocr",
+    "inputs": [
+      593982
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2025,
+    "page": 9,
+    "key": "cl",
+    "status": "ocr",
+    "inputs": [
+      885447
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2025,
+    "page": 9,
+    "key": "cash",
+    "status": "ocr",
+    "inputs": [
+      178454
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2025,
+    "page": 9,
+    "key": "short",
+    "status": "ocr",
+    "inputs": [
+      120450
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2025,
+    "page": 9,
+    "key": "long",
+    "status": "ocr",
+    "inputs": [
+      284978
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2024,
+    "page": 10,
+    "key": "revenue",
+    "status": "ocr",
+    "inputs": [
+      3908047
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2024,
+    "page": 10,
+    "key": "profit",
+    "status": "ocr",
+    "inputs": [
+      104064
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2024,
+    "page": 10,
+    "key": "operating",
+    "status": "ocr",
+    "inputs": [
+      218138
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2024,
+    "page": 9,
+    "key": "assets",
+    "status": "ocr",
+    "inputs": [
+      1843135
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2024,
+    "page": 9,
+    "key": "equity",
+    "status": "ocr",
+    "inputs": [
+      271188
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2024,
+    "page": 9,
+    "key": "ca",
+    "status": "ocr",
+    "inputs": [
+      645597
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2024,
+    "page": 9,
+    "key": "cl",
+    "status": "ocr",
+    "inputs": [
+      837841
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2024,
+    "page": 9,
+    "key": "cash",
+    "status": "ocr",
+    "inputs": [
+      67933
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2024,
+    "page": 9,
+    "key": "short",
+    "status": "ocr",
+    "inputs": [
+      162156
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2024,
+    "page": 9,
+    "key": "long",
+    "status": "ocr",
+    "inputs": [
+      124663
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2023,
+    "page": 11,
+    "key": "revenue",
+    "status": "ocr",
+    "inputs": [
+      3145859
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2023,
+    "page": 11,
+    "key": "profit",
+    "status": "ocr",
+    "inputs": [
+      78611
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2023,
+    "page": 11,
+    "key": "operating",
+    "status": "ocr",
+    "inputs": [
+      178873
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2023,
+    "page": 10,
+    "key": "assets",
+    "status": "ocr",
+    "inputs": [
+      1590281
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2023,
+    "page": 10,
+    "key": "equity",
+    "status": "ocr",
+    "inputs": [
+      217579
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2023,
+    "page": 10,
+    "key": "ca",
+    "status": "ocr",
+    "inputs": [
+      447821
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2023,
+    "page": 10,
+    "key": "cl",
+    "status": "ocr",
+    "inputs": [
+      637896
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2023,
+    "page": 10,
+    "key": "cash",
+    "status": "ocr",
+    "inputs": [
+      39104
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2023,
+    "page": 10,
+    "key": "short",
+    "status": "ocr",
+    "inputs": [
+      100859
+    ]
+  },
+  {
+    "ticker": "X5",
+    "year": 2023,
+    "page": 10,
+    "key": "long",
+    "status": "ocr",
+    "inputs": [
+      127396
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2025,
+    "page": 8,
+    "key": "revenue",
+    "status": "text",
+    "inputs": [
+      1441098
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2025,
+    "page": 8,
+    "key": "profit",
+    "status": "text",
+    "inputs": [
+      79579
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2025,
+    "page": 8,
+    "key": "operating",
+    "status": "text",
+    "inputs": [
+      173642
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2025,
+    "page": 7,
+    "key": "assets",
+    "status": "ocr",
+    "inputs": [
+      1368342
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2025,
+    "page": 7,
+    "key": "equity",
+    "status": "ocr",
+    "inputs": [
+      351216
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2025,
+    "page": 7,
+    "key": "ca",
+    "status": "ocr",
+    "inputs": [
+      589196
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2025,
+    "page": 7,
+    "key": "cl",
+    "status": "ocr",
+    "inputs": [
+      722569
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2025,
+    "page": 7,
+    "key": "cash",
+    "status": "ocr",
+    "inputs": [
+      250210
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2025,
+    "page": 7,
+    "key": "short",
+    "status": "ocr",
+    "inputs": [
+      90051
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2025,
+    "page": 7,
+    "key": "long",
+    "status": "ocr",
+    "inputs": [
+      179621
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2024,
+    "page": 8,
+    "key": "revenue",
+    "status": "text",
+    "inputs": [
+      1094560
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2024,
+    "page": 8,
+    "key": "profit",
+    "status": "text",
+    "inputs": [
+      11468
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2024,
+    "page": 8,
+    "key": "operating",
+    "status": "text",
+    "inputs": [
+      51546
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2024,
+    "page": 7,
+    "key": "assets",
+    "status": "ocr",
+    "inputs": [
+      1098688
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2024,
+    "page": 7,
+    "key": "equity",
+    "status": "ocr",
+    "inputs": [
+      293797
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2024,
+    "page": 7,
+    "key": "ca",
+    "status": "ocr",
+    "inputs": [
+      506701
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2024,
+    "page": 7,
+    "key": "cl",
+    "status": "ocr",
+    "inputs": [
+      611573
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2024,
+    "page": 7,
+    "key": "cash",
+    "status": "ocr",
+    "inputs": [
+      211563
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2024,
+    "page": 7,
+    "key": "short",
+    "status": "ocr",
+    "inputs": [
+      160943
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2024,
+    "page": 7,
+    "key": "long",
+    "status": "ocr",
+    "inputs": [
+      99114
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2023,
+    "page": 9,
+    "key": "revenue",
+    "status": "ocr",
+    "inputs": [
+      798114
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2023,
+    "page": 9,
+    "key": "profit",
+    "status": "ocr",
+    "inputs": [
+      55605
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2023,
+    "page": 9,
+    "key": "operating",
+    "status": "ocr",
+    "inputs": [
+      63878
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2023,
+    "page": 8,
+    "key": "assets",
+    "status": "ocr",
+    "inputs": [
+      746402
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2023,
+    "page": 8,
+    "key": "equity",
+    "status": "ocr",
+    "inputs": [
+      260635
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2023,
+    "page": 8,
+    "key": "ca",
+    "status": "ocr",
+    "inputs": [
+      295758
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2023,
+    "page": 8,
+    "key": "cl",
+    "status": "ocr",
+    "inputs": [
+      363195
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2023,
+    "page": 8,
+    "key": "cash",
+    "status": "ocr",
+    "inputs": [
+      86103
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2023,
+    "page": 8,
+    "key": "short",
+    "status": "ocr",
+    "inputs": [
+      91434
+    ]
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2023,
+    "page": 8,
+    "key": "long",
+    "status": "ocr",
+    "inputs": [
+      49438
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2024,
+    "page": 32,
+    "key": "revenue",
+    "status": "text",
+    "inputs": [
+      391035
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2024,
+    "page": 32,
+    "key": "profit",
+    "status": "text",
+    "inputs": [
+      93736
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2024,
+    "page": 32,
+    "key": "operating",
+    "status": "text",
+    "inputs": [
+      123216
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2024,
+    "page": 34,
+    "key": "assets",
+    "status": "text",
+    "inputs": [
+      364980
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2024,
+    "page": 34,
+    "key": "equity",
+    "status": "text",
+    "inputs": [
+      56950
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2024,
+    "page": 34,
+    "key": "ca",
+    "status": "text",
+    "inputs": [
+      152987
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2024,
+    "page": 34,
+    "key": "cl",
+    "status": "text",
+    "inputs": [
+      176392
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2024,
+    "page": 34,
+    "key": "cash",
+    "status": "text",
+    "inputs": [
+      29943
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2024,
+    "page": 34,
+    "key": "short",
+    "status": "text",
+    "inputs": [
+      9967,
+      10912
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2024,
+    "page": 34,
+    "key": "long",
+    "status": "text",
+    "inputs": [
+      85750
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2023,
+    "page": 32,
+    "key": "revenue",
+    "status": "text",
+    "inputs": [
+      383285
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2023,
+    "page": 32,
+    "key": "profit",
+    "status": "text",
+    "inputs": [
+      96995
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2023,
+    "page": 32,
+    "key": "operating",
+    "status": "text",
+    "inputs": [
+      114301
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2023,
+    "page": 34,
+    "key": "assets",
+    "status": "text",
+    "inputs": [
+      352583
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2023,
+    "page": 34,
+    "key": "equity",
+    "status": "text",
+    "inputs": [
+      62146
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2023,
+    "page": 34,
+    "key": "ca",
+    "status": "text",
+    "inputs": [
+      143566
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2023,
+    "page": 34,
+    "key": "cl",
+    "status": "text",
+    "inputs": [
+      145308
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2023,
+    "page": 34,
+    "key": "cash",
+    "status": "text",
+    "inputs": [
+      29965
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2023,
+    "page": 34,
+    "key": "short",
+    "status": "text",
+    "inputs": [
+      5985,
+      9822
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "year": 2023,
+    "page": 34,
+    "key": "long",
+    "status": "text",
+    "inputs": [
+      95281
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2024,
+    "page": 44,
+    "key": "revenue",
+    "status": "text",
+    "inputs": [
+      245122
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2024,
+    "page": 44,
+    "key": "profit",
+    "status": "text",
+    "inputs": [
+      88136
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2024,
+    "page": 44,
+    "key": "operating",
+    "status": "text",
+    "inputs": [
+      109433
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2024,
+    "page": 46,
+    "key": "assets",
+    "status": "text",
+    "inputs": [
+      512163
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2024,
+    "page": 46,
+    "key": "equity",
+    "status": "text",
+    "inputs": [
+      268477
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2024,
+    "page": 46,
+    "key": "ca",
+    "status": "text",
+    "inputs": [
+      159734
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2024,
+    "page": 46,
+    "key": "cl",
+    "status": "text",
+    "inputs": [
+      125286
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2024,
+    "page": 46,
+    "key": "cash",
+    "status": "text",
+    "inputs": [
+      18315
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2024,
+    "page": 46,
+    "key": "short",
+    "status": "text",
+    "inputs": [
+      6693,
+      2249
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2024,
+    "page": 46,
+    "key": "long",
+    "status": "text",
+    "inputs": [
+      42688
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2023,
+    "page": 44,
+    "key": "revenue",
+    "status": "text",
+    "inputs": [
+      211915
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2023,
+    "page": 44,
+    "key": "profit",
+    "status": "text",
+    "inputs": [
+      72361
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2023,
+    "page": 44,
+    "key": "operating",
+    "status": "text",
+    "inputs": [
+      88523
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2023,
+    "page": 46,
+    "key": "assets",
+    "status": "text",
+    "inputs": [
+      411976
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2023,
+    "page": 46,
+    "key": "equity",
+    "status": "text",
+    "inputs": [
+      206223
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2023,
+    "page": 46,
+    "key": "ca",
+    "status": "text",
+    "inputs": [
+      184257
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2023,
+    "page": 46,
+    "key": "cl",
+    "status": "text",
+    "inputs": [
+      104149
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2023,
+    "page": 46,
+    "key": "cash",
+    "status": "text",
+    "inputs": [
+      34704
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2023,
+    "page": 46,
+    "key": "short",
+    "status": "text",
+    "inputs": [
+      5247
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "year": 2023,
+    "page": 46,
+    "key": "long",
+    "status": "text",
+    "inputs": [
+      41990
+    ]
+  }
+]

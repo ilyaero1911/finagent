@@ -2,10 +2,9 @@
 
 import json
 import re
+import subprocess
 import time
 from pathlib import Path
-
-import httpx
 
 INNS = dict(
     X5="9722079341",
@@ -69,26 +68,17 @@ def parse(data, ticker, inn, oid):
 
 
 def fetch(t, inn):
-    with httpx.Client(timeout=14, follow_redirects=True) as client:
-        rows = (
-            client.get(
-                BASE + "/advanced-search/organizations/search", params={"query": inn}
-            )
-            .raise_for_status()
-            .json()["content"]
+    def load(url):
+        # curl uses the operating system trust store and a bounded retry.
+        raw = subprocess.check_output(
+            ["curl", "-fsS", "--max-time", "20", "--retry", "1", url]
         )
-        oid = next(r["id"] for r in rows if re.sub("<[^>]+>", "", r["inn"]) == inn)
-        time.sleep(0.5)
-        return list(
-            parse(
-                client.get(f"{BASE}/nbo/organizations/{oid}/bfo/")
-                .raise_for_status()
-                .json(),
-                t,
-                inn,
-                oid,
-            )
-        )
+        return json.loads(raw)
+
+    rows = load(f"{BASE}/advanced-search/organizations/search?query={inn}")["content"]
+    oid = next(int(r["id"]) for r in rows if re.sub("<[^>]+>", "", r["inn"]) == inn)
+    time.sleep(0.5)
+    return list(parse(load(f"{BASE}/nbo/organizations/{oid}/bfo/"), t, inn, oid))
 
 
 if __name__ == "__main__":
@@ -99,7 +89,11 @@ if __name__ == "__main__":
             rows = fetch(t, inn)
             print(t, len(rows), flush=True)
             if rows:
-                old = [x for x in old if x["ticker"] != t] + rows
+                old = [
+                    x
+                    for x in old
+                    if x["ticker"] != t or x["year"] not in {r["year"] for r in rows}
+                ] + rows
                 tmp = path.with_suffix(".tmp")
                 tmp.write_text(json.dumps(old, ensure_ascii=False, indent=2))
                 tmp.replace(path)

@@ -1,0 +1,54 @@
+name: finagent
+services:
+  api:
+    build: .
+    ports: ["127.0.0.1:8765:8765"]
+    environment:
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-}
+      REDIS_URL: redis://cache:6379/0
+    depends_on: [cache]
+    volumes: [./.cache:/app/.cache:ro]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8765/api/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+  cache:
+    image: redis:7-alpine
+    command: ["redis-server","--maxmemory","128mb","--maxmemory-policy","allkeys-lru"]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: [./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+  grafana:
+    image: grafana/grafana:12.1.0
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-local-demo-only}
+    volumes: [./infra/grafana:/etc/grafana/provisioning:ro, ./infra/dashboard:/var/lib/grafana/dashboards:ro]
+  warehouse:
+    image: postgres:16-alpine
+    profiles: [lab]
+    ports: ["127.0.0.1:5438:5432"]
+    environment:
+      POSTGRES_DB: finagent
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-local-demo-only}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  vectors:
+    image: qdrant/qdrant:v1.14.1
+    profiles: [lab]
+    ports: ["127.0.0.1:6333:6333"]
+    volumes: [vectors:/qdrant/storage]
+  objects:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    profiles: [lab]
+    command: server /data
+    ports: ["127.0.0.1:9000:9000"]
+    environment:
+      MINIO_ROOT_USER: finagent
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-local-demo-only}
+    volumes: [objects:/data]
+volumes:
+  pgdata:
+  objects:
+  vectors:

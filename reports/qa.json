@@ -1,0 +1,176 @@
+{
+  "total": 24,
+  "correct": 23,
+  "unsupported": 7,
+  "false_answers": 0,
+  "tests": [
+    {
+      "q": "Выручка X5 по МСФО",
+      "gold": 4642034,
+      "predicted": 4642034,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Выручка X5 по РСБУ",
+      "gold": 85661.971,
+      "predicted": 85661.971,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Чистая прибыль Яндекса",
+      "gold": 79579,
+      "predicted": 79579,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Выручка Яндекса по ФНС",
+      "gold": 87999.12,
+      "predicted": 87999.12,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Операционная прибыль X5 за 2023",
+      "gold": 178873,
+      "predicted": 178873,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Чистый долг X5",
+      "gold": 226974,
+      "predicted": 226974,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Текущая ликвидность X5",
+      "gold": 0.671,
+      "predicted": 0.671,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Выручка Apple за 2024",
+      "gold": 391035,
+      "predicted": 391035,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Чистая прибыль Microsoft за 2024",
+      "gold": 88136,
+      "predicted": 88136,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Выручка МТС за 2025",
+      "gold": 476837.411,
+      "predicted": 476837.411,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Капитал Яндекса за 2024",
+      "gold": 293797,
+      "predicted": 293797,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Денежные средства Apple за 2023",
+      "gold": 29965,
+      "predicted": 29965,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Чистый долг Яндекса за 2024",
+      "gold": 48494,
+      "predicted": 48494,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Маржа X5 за 2025",
+      "gold": 1.791,
+      "predicted": 1.791,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Выручка Сбера",
+      "gold": null,
+      "predicted": null,
+      "correct": true,
+      "linked": false
+    },
+    {
+      "q": "Выручка за 2030",
+      "gold": null,
+      "predicted": null,
+      "correct": true,
+      "linked": false
+    },
+    {
+      "q": "Прогноз прибыли X5",
+      "gold": null,
+      "predicted": null,
+      "correct": true,
+      "linked": false
+    },
+    {
+      "q": "Квартальная выручка X5",
+      "gold": null,
+      "predicted": null,
+      "correct": true,
+      "linked": false
+    },
+    {
+      "q": "Выручка Microsoft по РСБУ",
+      "gold": null,
+      "predicted": null,
+      "correct": true,
+      "linked": false
+    },
+    {
+      "q": "Выручка X5 за 2020",
+      "gold": null,
+      "predicted": null,
+      "correct": true,
+      "linked": false
+    },
+    {
+      "q": "Сколько заработал Яндекс?",
+      "gold": 79579,
+      "predicted": null,
+      "correct": false,
+      "linked": false
+    },
+    {
+      "q": "Валовая прибыль Яндекса",
+      "gold": null,
+      "predicted": null,
+      "correct": true,
+      "linked": false
+    },
+    {
+      "q": "Оборот X5",
+      "gold": 4642034,
+      "predicted": 4642034,
+      "correct": true,
+      "linked": true
+    },
+    {
+      "q": "Какова сумма заимствований X5?",
+      "gold": 405428,
+      "predicted": 405428,
+      "correct": true,
+      "linked": true
+    }
+  ]
+}

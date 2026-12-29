@@ -27,7 +27,7 @@ class State(TypedDict, total=False):
 def plan(s):
     q = s["q"].lower()
     fields = intent(q)
-    if "обзор" in q or "отчёт по" in q:
+    if ("обзор" in q or "отчёт по" in q) and "найди в pdf" not in q:
         fields = ["revenue", "growth", "profit", "margin", "liquidity", "net"]
     if "выруч" in q and "чист" in q and "прибыл" in q and fields == ["profit"]:
         fields = ["revenue", "profit"]
@@ -43,11 +43,26 @@ def research(s):
         "MSFT": "microsoft",
         "AAPL": "apple",
     }
+    ru = {
+        "MGNT": "магнит",
+        "AFLT": "аэрофлот",
+        "PIKK": r"\bпик(?:а|у|ом)?\b",
+        "GAZP": "газпром",
+        "SMLT": "самол[её]т",
+        "LKOH": "лукойл",
+        "TATN": "татнефт",
+        "NLMK": "нлмк|новолипецк",
+        "PHOR": "фосагро",
+    }
+    for r in rows:
+        t = r["ticker"]
+        aliases.setdefault(t, ru.get(t, r"\b" + re.escape(t.lower()) + r"\b"))
     names = [
         t for t, p in aliases.items() if re.search(r"\b" + t.lower() + r"\b|" + p, q)
     ]
-    if re.search(
-        r"газпром|лукойл|сбер|роснефт|озон|магнит|tesla|amazon|nvidia", q
+    if (
+        not names
+        and re.search(r"сбер|роснефт|озон|tesla|amazon|nvidia|втб|татнефт|северстал", q)
     ) or any(
         t not in aliases and t not in ("US", "GAAP", "PDF", "RUB", "USD", "IFRS")
         for t in re.findall(r"\b[A-Z]{2,6}\b", s["q"])
@@ -87,7 +102,14 @@ lock = threading.Lock()
 
 def document(s):
     notes = []
-    if not s["fields"] and (CACHE / "index56.json").exists():
+    if (
+        not s["fields"]
+        and (CACHE / "index56.json").exists()
+        and (
+            "pdf" in s["q"].lower()
+            or not re.search("прогноз|завтра|рекоменд|купить", s["q"].lower())
+        )
+    ):
         for r in s["selection"][:3]:
             if "income_page" not in r:
                 continue

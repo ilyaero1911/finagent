@@ -1,0 +1,9 @@
+-r requirements.txt
+catboost>=1.2.8,<2
+pandas>=2.2,<4
+matplotlib>=3.9
+mlflow>=3,<4
+psycopg[binary]>=3.2,<4
+minio>=7.2,<8
+qdrant-client>=1.14,<2
+lightgbm>=4.5,<5

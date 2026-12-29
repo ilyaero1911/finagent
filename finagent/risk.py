@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier, Pool
+from lightgbm import LGBMClassifier
 from sklearn.ensemble import IsolationForest
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
@@ -52,6 +53,32 @@ def metrics(y, p):
     )
 
 
+def uncertainty(test, prob, block=10, reps=500):
+    """Paired circular moving-block bootstrap over trading dates, keeping all symbols."""
+    rng = np.random.default_rng(42)
+    dates, g = np.unique(test.day.to_numpy(), return_inverse=True)
+    y = test.target.to_numpy()
+    base = test.vol_20.to_numpy()
+    deltas = []
+    for _ in range(reps):
+        starts = rng.integers(len(dates), size=(len(dates) + block - 1) // block)
+        sample = ((starts[:, None] + np.arange(block)) % len(dates)).ravel()[
+            : len(dates)
+        ]
+        weights = np.bincount(sample, minlength=len(dates))[g]
+        if np.dot(weights, y) == 0:
+            continue
+        deltas.append(
+            average_precision_score(y, prob, sample_weight=weights)
+            - average_precision_score(y, base, sample_weight=weights)
+        )
+    return dict(
+        block=block,
+        reps=len(deltas),
+        delta_ap_95=np.quantile(deltas, [0.025, 0.975]).tolist(),
+    )
+
+
 def main(path=None):
     if not path:
         import requests
@@ -81,6 +108,14 @@ def main(path=None):
         train, test = split(d, start, stop)
         x, y = train[features], train.target
         models = {
+            "lightgbm": LGBMClassifier(
+                n_estimators=160,
+                num_leaves=24,
+                learning_rate=0.05,
+                n_jobs=4,
+                random_state=42,
+                verbosity=-1,
+            ),
             "logit": make_pipeline(StandardScaler(), LogisticRegression(max_iter=500)),
             "catboost": CatBoostClassifier(
                 iterations=160,
@@ -109,6 +144,9 @@ def main(path=None):
             "ap": average_precision_score(test.target, test.vol_20),
             "auc": roc_auc_score(test.target, test.vol_20),
         }
+        fold["cat_vs_vol20"] = uncertainty(
+            test, models["catboost"].predict_proba(test[features])[:, 1]
+        )
         folds.append(fold)
     cat = models["catboost"]
     tail = d.sort_values("day").groupby("ticker").tail(1)

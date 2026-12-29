@@ -7,13 +7,15 @@ from pathlib import Path
 
 import requests
 
-from .finance import market
+from .finance import market, rows
 
 CIK = {"AAPL": "0000320193", "MSFT": "0000789019"}
 
 
 def daily(t):
-    if t not in market:
+    if t not in market and t not in {
+        r["ticker"] for r in rows if r["currency"] == "RUB"
+    }:
         raise ValueError(t)
     url = f"https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/{t}.json"
     res = requests.get(

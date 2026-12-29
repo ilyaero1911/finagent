@@ -1,7 +1,10 @@
 import functools
+import json
+import os
 import time
 from pathlib import Path
 
+import redis
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
@@ -12,6 +15,13 @@ from .agents import ask
 from .finance import labels, read, risk, rows, summary
 from .sources import daily, news, sec
 
+cache = (
+    redis.Redis.from_url(
+        os.environ["REDIS_URL"], socket_timeout=0.5, socket_connect_timeout=0.5
+    )
+    if os.getenv("REDIS_URL")
+    else None
+)
 app = FastAPI(title="FinAgent", version="1.0")
 count = Counter("finagent_questions", "Research requests", ["outcome"])
 latency = Histogram("finagent_seconds", "Research duration")
@@ -59,7 +69,21 @@ def fetch(key, minute):
 @app.get("/api/live/{key}")
 def live(key: str):
     try:
-        return fetch(key, int(time.time() / 60))
+        name = "finagent:live:" + key
+        if cache:
+            try:
+                payload = cache.get(name)
+                if payload:
+                    return json.loads(payload)
+            except redis.RedisError:
+                pass
+        value = fetch(key, int(time.time() / 60))
+        if cache:
+            try:
+                cache.setex(name, 45, json.dumps(value))
+            except redis.RedisError:
+                pass
+        return value
     except Exception:
         raise HTTPException(503, "Источник недоступен. Архивные показатели сохранены.")
 

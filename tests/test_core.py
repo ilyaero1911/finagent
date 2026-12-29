@@ -113,3 +113,20 @@ def test_horizon():
 
     assert all(f["last_label"] < f["start"] for f in risk["folds"])
     assert "target" not in risk["features"]
+
+
+@pytest.mark.parametrize(
+    "issuer,symbol",
+    [
+        ("Магнита", "MGNT"),
+        ("Аэрофлота", "AFLT"),
+        ("Лукойла", "LKOH"),
+        ("Газпрома", "GAZP"),
+        ("МТС", "MTSS"),
+    ],
+)
+def test_russian_legal_entities(issuer, symbol):
+    row = series(symbol, "РСБУ")[-1]
+    answer = query(f"Выручка {issuer} за {row['year']}")
+    assert answer["facts"][0]["ticker"] == symbol
+    assert answer["facts"][0]["value"] == row["values"]["revenue"]
