@@ -1,0 +1,91 @@
+# FinAgent · Financial statement research
+
+[Русская документация](docs/ru.md) · [Experiments](notebooks/research.ipynb) · [API](finagent/api.py) · [Interface credits](web/NOTICE.md) · [CI](https://github.com/ilyaero1911/finagent/actions)
+
+**Why does X5 have two different 2025 revenue figures?** The consolidated [IFRS statement, PDF page 10](https://www.x5.ru/wp-content/uploads/2026/03/auditorskoe-zaklyuchenie-i-finansovaya-otchetnost_pao-kcz-iks-5_2025.pdf#page=10) reports RUB 4,642.034 billion. [Russian statutory accounts, line 2110](https://bo.nalog.gov.ru/organizations-card/12485548) show RUB 85.662 billion for the parent entity. Both figures are correct for their respective reporting scopes.
+
+FinAgent keeps issuer, fiscal year, scope, currency and evidence together. Ask **«Сравни выручку X5 по МСФО и РСБУ за 2025»** in the terminal to see both records and follow the original references.
+
+| Data in the reproducible snapshot | Coverage |
+|---|---|
+| Russian Federal Tax Service, GIR BO | 46 annual RAS records across 12 legal entities, 2021–2025 with gaps |
+| Consolidated IFRS | X5 and Yandex, FY 2023–2025 |
+| US GAAP | Apple and Microsoft, FY 2023–2024 |
+| Market risk experiment | 30 TQBR securities, 26,602 daily observations after feature engineering |
+| Document search | Six PDFs, 4,404 passages at 56 words, 2,638 at 96 |
+
+### Quick start
+
+Use Python 3.13, Node.js 22.17+ and npm. Run from the repository root.
+
+~~~bash
+python3 -m venv .venv
+source .venv/bin/activate
+make setup
+make test
+make serve
+~~~
+
+Open [the terminal](http://127.0.0.1:8765) or [OpenAPI](http://127.0.0.1:8765/docs). The snapshot, ratios, model results, comparisons, Markdown reports and print view work without external keys. [Tabler](https://tabler.io/admin-template) provides the sidebar, light and dark themes, forms and tables. [Apache ECharts](https://echarts.apache.org/) renders the interactive charts.
+
+**Enable PDF retrieval** with `make index`, then restart the API and try **«Найди в PDF расходы на персонал»** with X5 FY2025 selected. The first run downloads documents, multilingual MiniLM and a cross-encoder. Run `make evaluate` to reproduce the page-ranking benchmark, numerical regression suite and OCR audit. The OCR audit checks selected statement pages separately. The passage index uses embedded text.
+
+### Design
+
+~~~mermaid
+flowchart LR
+    F[GIR BO] --> S[Scope-aware facts]
+    P[Reviewed PDF values] --> S
+    P --> O[OCR and text audit]
+    D[Annual reports] --> H[BM25 + MiniLM]
+    H --> C[RRF and cross-encoder]
+    S --> A[LangGraph workflow]
+    C --> A
+    A --> V[Check values and citations]
+    V --> T[FastAPI and React]
+    M[TQBR archive] --> R[Walk-forward risk study]
+    R --> T
+~~~
+
+Seven deterministic [workflow stages](finagent/agents.py) route the question, select records, retrieve passages, compute metrics, flag financial context, check the response and render evidence. The checker recomputes figures against the same snapshot. It cannot catch a wrongly entered source figure. Optional local Qwen picks a passage ID. The model never writes the reported numbers. The LoRA routing experiment remains separate.
+
+### Results and failure cases
+
+| Experiment | Observation | Reproduce |
+|---|---|---|
+| Document search | 23/24 target pages in the first five results with reranking vs 22/24 with BM25 at 56 words | [Ranks](reports/retrieval.json) · [Queries](data/questions.tsv) |
+| Numeric QA | 16 correct values and 7 correct refusals on 24 development examples. One ambiguous question was unanswered | [Cases](reports/qa.json) |
+| PDF audit | 46 checks from text and 54 from Russian OCR. Three short-term debt checks use multiple inputs | [Audit](reports/pdf_audit.json) |
+| Router | Qwen2.5 0.5B, 4-bit MLX, LoRA. Exact code matches rose from 3/36 to 22/36 on a small templated set | [First attempt](reports/router_v1.json) · [Second attempt](reports/router.json) |
+| Local API | 400 warm numeric requests at concurrency 8. No retrieval or LLM generation in this measurement | [Latency](reports/load.json) |
+
+Retrieval is evaluated **within a known report**, using one reference page per question. Reranking improved Recall@5 by one question at 56 words. At 96 words BM25 alone reached 23/24. This sample is too small to establish superiority. The numerical evaluation is a regression suite used during development. It does not estimate an open-ended hallucination rate.
+
+### Market risk
+
+At the close of session *t*, estimate whether any of the next five closing prices will fall at least 5% below that close. Cross-sectional features are excluded. Fifteen rolling features are computed separately per security. Training labels must mature before the test window starts. Test labels must mature before it ends.
+
+| Test window | Rows | Event rate | Volatility 20 AP | Logistic AP | LightGBM AP | CatBoost AP |
+|---|---:|---:|---:|---:|---:|---:|
+| 2025 H1 | 4,278 | 17.4% | .170 | **.217** | .180 | .187 |
+| 2025 H2 | 4,845 | 11.5% | **.180** | .152 | .163 | .163 |
+| 2026 through Sep 7 | 6,714 | 16.0% | .259 | .253 | .261 | **.288** |
+
+![Model scores and paired block intervals](docs/market.png)
+The winner changes across windows. The paired circular block bootstrap resamples whole trading dates in ten-session blocks, 500 times. The final CatBoost minus volatility AP difference is +.029 with a 95% percentile interval of approximately [−.015, +.086]. All three intervals include zero. The dashboard exposes SHAP contributions in log odds and an Isolation Forest flag. Scores are uncalibrated. The data are a fixed historical universe with possible selection bias, corporate actions and overlapping labels. This experiment measures price downside, not default probability or trading profit.
+
+~~~bash
+python -m pip install -r requirements-lab.txt
+make market
+python -m pytest -q
+# With the local service already running
+python scripts/load.py
+~~~
+
+The [market archive](https://github.com/vitalio1895/moex-candles/tree/fd2589ae2229c0ebab93717cae32382e80d4100d) was collected through T-Investments. The [experiment](finagent/risk.py) pins its revision. [Metrics](reports/risk.json) include a content digest, dates, source-level counts, Brier score and ROC AUC. For MLflow set `MLFLOW_TRACKING_URI` to your own tracking server before running.
+
+### Deployment boundaries
+
+[Docker Compose](compose.yaml) configures the API, Redis, Prometheus and Grafana. The optional lab profile adds Postgres, MinIO and Qdrant. [Airflow](infra/airflow_dag.py) runs on a separate worker. The local demo uses files and NumPy. [Deployment notes](docs/ru.md) distinguish tested paths from configuration.
+
+This is a research prototype. It is intended for local use. There is no public authentication layer. Direct MOEX ISS and SEC requests depend on network availability and SEC contact configuration. All documents and weights remain with their original publishers. Confirm applicable data terms before redistribution. No investment advice.
