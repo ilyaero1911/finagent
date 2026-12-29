@@ -1,0 +1,178 @@
+[
+  {
+    "ticker": "X5",
+    "year": 2025,
+    "inn": "9722079341",
+    "name": "Публичное акционерное общество \"Корпоративный Центр Икс 5\"",
+    "standard": "РСБУ",
+    "currency": "RUB",
+    "date": "2026-03-24",
+    "url": "https://bo.nalog.gov.ru/organizations-card/12485548",
+    "values": {
+      "revenue": 85661.971,
+      "profit": 124465.184,
+      "sales_profit": 8499.02,
+      "assets": 715446.758,
+      "equity": 426555.034,
+      "ca": 22406.615,
+      "cl": 166911.701,
+      "cash": 80.941,
+      "short": 10894.152,
+      "long": 108367.255
+    }
+  },
+  {
+    "ticker": "X5",
+    "year": 2024,
+    "inn": "9722079341",
+    "name": "Публичное акционерное общество \"Корпоративный Центр Икс 5\"",
+    "standard": "РСБУ",
+    "currency": "RUB",
+    "date": "2025-03-26",
+    "url": "https://bo.nalog.gov.ru/organizations-card/12485548",
+    "values": {
+      "revenue": 60582.792,
+      "profit": 95292.877,
+      "sales_profit": 8690.775,
+      "assets": 744618.712,
+      "equity": 560165.653,
+      "ca": 22749.096,
+      "cl": 144898.84,
+      "cash": 39.298,
+      "short": 62576.74,
+      "long": 27066.015
+    }
+  },
+  {
+    "ticker": "YDEX",
+    "year": 2025,
+    "inn": "3900019850",
+    "name": "МЕЖДУНАРОДНАЯ КОМПАНИЯ ПУБЛИЧНОЕ АКЦИОНЕРНОЕ ОБЩЕСТВО \"ЯНДЕКС\"",
+    "standard": "РСБУ",
+    "currency": "RUB",
+    "date": "2026-03-04",
+    "url": "https://bo.nalog.gov.ru/organizations-card/12348996",
+    "values": {
+      "revenue": 87999.12,
+      "profit": 825819.172,
+      "sales_profit": 87902.976,
+      "assets": 2730160.826,
+      "equity": 2623731.887,
+      "ca": 37979.183,
+      "cl": 1428.939,
+      "cash": 0.267,
+      "short": 741.95,
+      "long": 105000.0
+    }
+  },
+  {
+    "ticker": "MTSS",
+    "year": 2025,
+    "inn": "7740000076",
+    "name": "Публичное акционерное общество \"Мобильные ТелеСистемы\"",
+    "standard": "РСБУ",
+    "currency": "RUB",
+    "date": "2026-03-29",
+    "url": "https://bo.nalog.gov.ru/organizations-card/7155648",
+    "values": {
+      "revenue": 476837.411,
+      "profit": 26025.836,
+      "sales_profit": 104576.618,
+      "assets": 1521634.077,
+      "equity": 126241.392,
+      "ca": 140594.093,
+      "cl": 646413.416,
+      "cash": 7076.512,
+      "short": 394064.198,
+      "long": 581697.874
+    }
+  },
+  {
+    "ticker": "MTSS",
+    "year": 2024,
+    "inn": "7740000076",
+    "name": "Публичное акционерное общество \"Мобильные ТелеСистемы\"",
+    "standard": "РСБУ",
+    "currency": "RUB",
+    "date": "2025-04-04",
+    "url": "https://bo.nalog.gov.ru/organizations-card/7155648",
+    "values": {
+      "revenue": 458207.016,
+      "profit": 37519.595,
+      "sales_profit": 94168.52,
+      "assets": 1329583.886,
+      "equity": 90276.301,
+      "ca": 162440.727,
+      "cl": 614699.351,
+      "cash": 15228.702,
+      "short": 403130.796,
+      "long": 437609.16
+    }
+  },
+  {
+    "ticker": "MTSS",
+    "year": 2023,
+    "inn": "7740000076",
+    "name": "Публичное акционерное общество \"Мобильные ТелеСистемы\"",
+    "standard": "РСБУ",
+    "currency": "RUB",
+    "date": "2024-04-03",
+    "url": "https://bo.nalog.gov.ru/organizations-card/7155648",
+    "values": {
+      "revenue": 422273.105,
+      "profit": 48391.697,
+      "sales_profit": 92876.544,
+      "assets": 1118107.464,
+      "equity": 129543.788,
+      "ca": 114830.307,
+      "cl": 417030.811,
+      "cash": 18794.556,
+      "short": 241574.456,
+      "long": 377114.671
+    }
+  },
+  {
+    "ticker": "MTSS",
+    "year": 2021,
+    "inn": "7740000076",
+    "name": "Публичное акционерное общество \"Мобильные ТелеСистемы\"",
+    "standard": "РСБУ",
+    "currency": "RUB",
+    "date": "2022-04-13",
+    "url": "https://bo.nalog.gov.ru/organizations-card/7155648",
+    "values": {
+      "revenue": 373326.442,
+      "profit": 59708.833,
+      "sales_profit": 93794.124,
+      "assets": 935461.518,
+      "equity": 96051.529,
+      "ca": 66495.161,
+      "cl": 271190.348,
+      "cash": 22442.953,
+      "short": 150416.384,
+      "long": 423105.476
+    }
+  },
+  {
+    "ticker": "MTSS",
+    "year": 2022,
+    "inn": "7740000076",
+    "name": "Публичное акционерное общество \"Мобильные ТелеСистемы\"",
+    "standard": "РСБУ",
+    "currency": "RUB",
+    "date": "2023-10-19",
+    "url": "https://bo.nalog.gov.ru/organizations-card/7155648",
+    "values": {
+      "revenue": 391573.447,
+      "profit": 31278.585,
+      "sales_profit": 90894.449,
+      "assets": 1023041.817,
+      "equity": 135196.627,
+      "ca": 64059.005,
+      "cl": 312334.161,
+      "cash": 16055.8,
+      "short": 166889.602,
+      "long": 377645.167
+    }
+  }
+]

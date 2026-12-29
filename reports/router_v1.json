@@ -1,0 +1,372 @@
+{
+  "base": {
+    "accuracy": 0.1111111111111111,
+    "tests": [
+      {
+        "query": "Покажи оборот бизнеса Аэрофлота",
+        "gold": "revenue",
+        "pred": "profit"
+      },
+      {
+        "query": "Оцени оборот бизнеса Аэрофлота",
+        "gold": "revenue",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя оборот бизнеса Аэрофлота",
+        "gold": "revenue",
+        "pred": "liquidity, revenue, margin, debt"
+      },
+      {
+        "query": "Покажи оборот бизнеса Северстали",
+        "gold": "revenue",
+        "pred": "profit"
+      },
+      {
+        "query": "Оцени оборот бизнеса Северстали",
+        "gold": "revenue",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя оборот бизнеса Северстали",
+        "gold": "revenue",
+        "pred": "Определение динамики обор"
+      },
+      {
+        "query": "Покажи что осталось после налогов Аэрофлота",
+        "gold": "profit",
+        "pred": "unknown"
+      },
+      {
+        "query": "Оцени что осталось после налогов Аэрофлота",
+        "gold": "profit",
+        "pred": "liquidity"
+      },
+      {
+        "query": "Какая динамика показателя что осталось после налогов Аэрофлота",
+        "gold": "profit",
+        "pred": "liquidity, margin, revenue, profit"
+      },
+      {
+        "query": "Покажи что осталось после налогов Северстали",
+        "gold": "profit",
+        "pred": "unknown"
+      },
+      {
+        "query": "Оцени что осталось после налогов Северстали",
+        "gold": "profit",
+        "pred": "liquidity"
+      },
+      {
+        "query": "Какая динамика показателя что осталось после налогов Северстали",
+        "gold": "profit",
+        "pred": "liquidity"
+      },
+      {
+        "query": "Покажи покрытие обязательств на год Аэрофлота",
+        "gold": "liquidity",
+        "pred": "liquidity, margin, revenue, profit"
+      },
+      {
+        "query": "Оцени покрытие обязательств на год Аэрофлота",
+        "gold": "liquidity",
+        "pred": "liquidity, margin, revenue, profit"
+      },
+      {
+        "query": "Какая динамика показателя покрытие обязательств на год Аэрофлота",
+        "gold": "liquidity",
+        "pred": "liquidity"
+      },
+      {
+        "query": "Покажи покрытие обязательств на год Северстали",
+        "gold": "liquidity",
+        "pred": "liquidity, margin, revenue, profit"
+      },
+      {
+        "query": "Оцени покрытие обязательств на год Северстали",
+        "gold": "liquidity",
+        "pred": "liquidity, margin, revenue, profit"
+      },
+      {
+        "query": "Какая динамика показателя покрытие обязательств на год Северстали",
+        "gold": "liquidity",
+        "pred": "liquidity"
+      },
+      {
+        "query": "Покажи сколько прибыли на рубль выручки Аэрофлота",
+        "gold": "margin",
+        "pred": "revenue"
+      },
+      {
+        "query": "Оцени сколько прибыли на рубль выручки Аэрофлота",
+        "gold": "margin",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя сколько прибыли на рубль выручки Аэрофлота",
+        "gold": "margin",
+        "pred": "Данный запрос относится к"
+      },
+      {
+        "query": "Покажи сколько прибыли на рубль выручки Северстали",
+        "gold": "margin",
+        "pred": "revenue"
+      },
+      {
+        "query": "Оцени сколько прибыли на рубль выручки Северстали",
+        "gold": "margin",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя сколько прибыли на рубль выручки Северстали",
+        "gold": "margin",
+        "pred": "Данный запрос относится к"
+      },
+      {
+        "query": "Покажи объём заимствований Аэрофлота",
+        "gold": "debt",
+        "pred": "liquidity"
+      },
+      {
+        "query": "Оцени объём заимствований Аэрофлота",
+        "gold": "debt",
+        "pred": "liquidity"
+      },
+      {
+        "query": "Какая динамика показателя объём заимствований Аэрофлота",
+        "gold": "debt",
+        "pred": "liquidity"
+      },
+      {
+        "query": "Покажи объём заимствований Северстали",
+        "gold": "debt",
+        "pred": "liquidity"
+      },
+      {
+        "query": "Оцени объём заимствований Северстали",
+        "gold": "debt",
+        "pred": "liquidity"
+      },
+      {
+        "query": "Какая динамика показателя объём заимствований Северстали",
+        "gold": "debt",
+        "pred": "liquidity"
+      },
+      {
+        "query": "Покажи курс евро Аэрофлота",
+        "gold": "unknown",
+        "pred": "currency: EUR, asset: Aé"
+      },
+      {
+        "query": "Оцени курс евро Аэрофлота",
+        "gold": "unknown",
+        "pred": "currency, airline, transaction, exchange,"
+      },
+      {
+        "query": "Какая динамика показателя курс евро Аэрофлота",
+        "gold": "unknown",
+        "pred": "liquidity, margin, revenue, profit"
+      },
+      {
+        "query": "Покажи курс евро Северстали",
+        "gold": "unknown",
+        "pred": "currency: eur, exchange_rate:"
+      },
+      {
+        "query": "Оцени курс евро Северстали",
+        "gold": "unknown",
+        "pred": "currency, stock, exchange, market,"
+      },
+      {
+        "query": "Какая динамика показателя курс евро Северстали",
+        "gold": "unknown",
+        "pred": "liquidity, margin, revenue, profit"
+      }
+    ]
+  },
+  "lora": {
+    "accuracy": 0.1111111111111111,
+    "tests": [
+      {
+        "query": "Покажи оборот бизнеса Аэрофлота",
+        "gold": "revenue",
+        "pred": "revenue"
+      },
+      {
+        "query": "Оцени оборот бизнеса Аэрофлота",
+        "gold": "revenue",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя оборот бизнеса Аэрофлота",
+        "gold": "revenue",
+        "pred": "rebtvenue"
+      },
+      {
+        "query": "Покажи оборот бизнеса Северстали",
+        "gold": "revenue",
+        "pred": "revenue"
+      },
+      {
+        "query": "Оцени оборот бизнеса Северстали",
+        "gold": "revenue",
+        "pred": "rebtvenue"
+      },
+      {
+        "query": "Какая динамика показателя оборот бизнеса Северстали",
+        "gold": "revenue",
+        "pred": "revenue"
+      },
+      {
+        "query": "Покажи что осталось после налогов Аэрофлота",
+        "gold": "profit",
+        "pred": "revenue"
+      },
+      {
+        "query": "Оцени что осталось после налогов Аэрофлота",
+        "gold": "profit",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя что осталось после налогов Аэрофлота",
+        "gold": "profit",
+        "pred": "revenue"
+      },
+      {
+        "query": "Покажи что осталось после налогов Северстали",
+        "gold": "profit",
+        "pred": "rebtvenue"
+      },
+      {
+        "query": "Оцени что осталось после налогов Северстали",
+        "gold": "profit",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя что осталось после налогов Северстали",
+        "gold": "profit",
+        "pred": "rebtvenue"
+      },
+      {
+        "query": "Покажи покрытие обязательств на год Аэрофлота",
+        "gold": "liquidity",
+        "pred": "revenue"
+      },
+      {
+        "query": "Оцени покрытие обязательств на год Аэрофлота",
+        "gold": "liquidity",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя покрытие обязательств на год Аэрофлота",
+        "gold": "liquidity",
+        "pred": "revenue"
+      },
+      {
+        "query": "Покажи покрытие обязательств на год Северстали",
+        "gold": "liquidity",
+        "pred": "revenue"
+      },
+      {
+        "query": "Оцени покрытие обязательств на год Северстали",
+        "gold": "liquidity",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя покрытие обязательств на год Северстали",
+        "gold": "liquidity",
+        "pred": "revenue"
+      },
+      {
+        "query": "Покажи сколько прибыли на рубль выручки Аэрофлота",
+        "gold": "margin",
+        "pred": "revenue"
+      },
+      {
+        "query": "Оцени сколько прибыли на рубль выручки Аэрофлота",
+        "gold": "margin",
+        "pred": "rebtvenuevenue"
+      },
+      {
+        "query": "Какая динамика показателя сколько прибыли на рубль выручки Аэрофлота",
+        "gold": "margin",
+        "pred": "revenue"
+      },
+      {
+        "query": "Покажи сколько прибыли на рубль выручки Северстали",
+        "gold": "margin",
+        "pred": "rebtvenuevenuevenue"
+      },
+      {
+        "query": "Оцени сколько прибыли на рубль выручки Северстали",
+        "gold": "margin",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя сколько прибыли на рубль выручки Северстали",
+        "gold": "margin",
+        "pred": "revenue"
+      },
+      {
+        "query": "Покажи объём заимствований Аэрофлота",
+        "gold": "debt",
+        "pred": "rebtvenue"
+      },
+      {
+        "query": "Оцени объём заимствований Аэрофлота",
+        "gold": "debt",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя объём заимствований Аэрофлота",
+        "gold": "debt",
+        "pred": "revenue"
+      },
+      {
+        "query": "Покажи объём заимствований Северстали",
+        "gold": "debt",
+        "pred": "revenue"
+      },
+      {
+        "query": "Оцени объём заимствований Северстали",
+        "gold": "debt",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя объём заимствований Северстали",
+        "gold": "debt",
+        "pred": "revenue"
+      },
+      {
+        "query": "Покажи курс евро Аэрофлота",
+        "gold": "unknown",
+        "pred": "rebtvenue"
+      },
+      {
+        "query": "Оцени курс евро Аэрофлота",
+        "gold": "unknown",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя курс евро Аэрофлота",
+        "gold": "unknown",
+        "pred": "revenue"
+      },
+      {
+        "query": "Покажи курс евро Северстали",
+        "gold": "unknown",
+        "pred": "revenue"
+      },
+      {
+        "query": "Оцени курс евро Северстали",
+        "gold": "unknown",
+        "pred": "revenue"
+      },
+      {
+        "query": "Какая динамика показателя курс евро Северстали",
+        "gold": "unknown",
+        "pred": "revenue"
+      }
+    ]
+  }
+}
