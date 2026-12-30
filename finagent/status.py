@@ -60,7 +60,6 @@ def feed_health():
     result = {}
     for provider, keys in {
         "moex": ["X5", "YDEX"],
-        "sec": ["AAPL", "MSFT"],
         "cbr": ["news"],
     }.items():
         ok = True

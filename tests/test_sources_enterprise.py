@@ -26,19 +26,21 @@ def test_sec_identity():
         s.extract_sec("AAPL", {"cik": 789019})
 
 
-def test_contact(monkeypatch, tmp_path):
-    monkeypatch.setattr(s, "LIVE", tmp_path)
-    monkeypatch.delenv("SEC_USER_AGENT", raising=False)
-    x = s.update("AAPL")
-    assert (x["mode"], x["error"]) == ("archive", "contact_required")
-    assert x["items"] and "SEC" not in x["source"]
+def test_scope(monkeypatch):
+    with pytest.raises(KeyError):
+        s.update("AAPL")
+    seen = []
+    monkeypatch.setattr(s, "update", lambda t: seen.append(t) or {"mode": "test"})
+    s.sync()
+    assert seen == ["news", "X5", "YDEX"]
 
 
 def test_redis_independent_fallback(monkeypatch, tmp_path):
     monkeypatch.setattr(s, "LIVE", tmp_path)
     s.save("X5", dict(mode="delayed", last=20, asof="2024-01-01"))
 
-    monkeypatch.setattr("finagent.quotes.snapshot",lambda:{})
+    monkeypatch.setattr("finagent.quotes.snapshot", lambda: {})
+
     def timeout(t):
         raise s.requests.Timeout()
 

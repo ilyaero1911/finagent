@@ -103,8 +103,6 @@ const names: Record<string, string> = {
   GAZP: "Газпром",
   YDEX: "Яндекс",
   MTSS: "МТС",
-  AAPL: "Apple",
-  MSFT: "Microsoft",
 };
 function Evidence({ items }: { items: Source[] }) {
   return (
@@ -183,12 +181,10 @@ const modes: Record<string, string> = {
   import: "Импорт файла",
   delayed: "С задержкой",
   previous_close: "Предыдущее закрытие",
-  filing: "Годовая отчётность",
   feed: "Лента ЦБ",
   unavailable: "Нет данных",
 };
 const errors: Record<string, string> = {
-  contact_required: "Нужен контакт SEC в .env",
   timeout: "Превышено время ожидания",
   http_403: "Доступ запрещён",
   tls_error: "Ошибка TLS",
@@ -318,7 +314,6 @@ function App() {
     [peer, P] = useState("margin");
   const r = D.rows[idx],
     v = r.values,
-    us = r.currency === "USD",
     ticker = r.ticker;
   const history = D.rows
     .filter(
@@ -327,11 +322,7 @@ function App() {
     )
     .sort((a, b) => a.year - b.year);
   const previous = history.find((x) => x.year === r.year - 1);
-  const firms = Array.from(new Set(D.rows.map((x) => x.ticker))).sort(
-    (a, b) =>
-      Number(["AAPL", "MSFT"].includes(a)) -
-      Number(["AAPL", "MSFT"].includes(b)),
-  );
+  const firms = Array.from(new Set(D.rows.map((x) => x.ticker)));
   const [theme, setTheme] = useState(localStorage.getItem("theme") || "dark");
   const [open, setOpen] = useState(false);
   React.useLayoutEffect(() => {
@@ -398,13 +389,6 @@ function App() {
             statusText(x),
             x.cache_hit ? "Ответ из Redis" : "",
             x.news?.map((n: any) => n.date + " · " + n.title).join("\n") ||
-              x.items
-                ?.slice(-8)
-                .map(
-                  (a: any) =>
-                    a.end + " " + a.metric + " " + fmt(a.usd) + " USD",
-                )
-                .join("\n") ||
               (x.last ? x.ticker + " · " + fmt(x.last) + " ₽" : ""),
           ]
             .filter(Boolean)
@@ -556,10 +540,8 @@ function App() {
             <div className="page-header mb-4 d-flex flex-row align-items-center justify-content-between gap-3 flex-wrap">
               <div>
                 <div className="page-pretitle">
-                  {us
-                    ? "США · US GAAP"
-                    : "Россия · " +
-                      (r.inn ? "Юридическое лицо" : "Группа компаний")}
+                  {"Мосбиржа · " +
+                    (r.inn ? "Юридическое лицо" : "Группа компаний")}
                 </div>
                 <h1 className="page-title">
                   {tab === 0 ? names[ticker] || r.name : title[tab]}
@@ -628,7 +610,7 @@ function App() {
                           )}{" "}
                           <i className="fs-4 fw-normal text-secondary fst-normal">
                             {k === "profit" || k === "revenue"
-                              ? "млрд " + (us ? "$" : "₽")
+                              ? "млрд ₽"
                               : unit(r, k)}
                           </i>
                         </strong>
@@ -713,9 +695,7 @@ function App() {
                       ? "ИНН " +
                         r.inn +
                         ". Прибыль юрлица может включать дивиденды дочерних обществ."
-                      : us
-                        ? "Сравнивайте компании с учётом даты окончания финансового года."
-                        : "Показатели группы включают дочерние общества. Для отдельного юрлица выберите РСБУ."}
+                      : "Показатели группы включают дочерние общества. Для отдельного юрлица выберите РСБУ."}
                   </p>
                 </article>
                 <article className="card card-body mb-3">
@@ -942,7 +922,7 @@ function App() {
                   </p>
                   <div className="btn-list mt-3">
                     <button className="btn" onClick={() => refresh(ticker)}>
-                      {us ? "Запросить SEC" : "Котировка Мосбиржи"}
+                      Котировка Мосбиржи
                     </button>
                     <button className="btn" onClick={() => refresh("news")}>
                       Новости Банка России

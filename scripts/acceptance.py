@@ -60,15 +60,18 @@ check(
     "all storage probes",
 )
 rows = call(api, "/api/data").json()["rows"]
-check(len(rows) == 56, "56 financial statements")
+check(
+    len(rows) == 52 and all(r["currency"] == "RUB" for r in rows),
+    "52 MOEX financial statements",
+)
 digests = {r["sha256"] for r in rows if r.get("sha256")}
 check(
-    len(digests) == 6
+    len(digests) == 4
     and all(
         hashlib.sha256(call(api, "/api/pdf/" + d).content).hexdigest() == d
         for d in digests
     ),
-    "six MinIO PDF hashes",
+    "four MOEX MinIO PDF hashes",
 )
 
 

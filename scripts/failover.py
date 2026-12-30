@@ -35,7 +35,7 @@ def query():
         verify=".runtime/tls/ca.crt",
     )
     r.raise_for_status()
-    if len(r.json()["rows"]) != 56:
+    if len(r.json()["rows"]) != 52:
         raise RuntimeError("Incomplete data")
 
 

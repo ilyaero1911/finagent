@@ -1,4 +1,4 @@
-# FinAgent · Financial statement research
+# FinAgent · Moscow Exchange research
 
 [Русская документация](docs/ru.md) · [Experiments](notebooks/research.ipynb) · [API](finagent/api.py) · [Interface credits](web/NOTICE.md) · [CI](https://github.com/ilyaero1911/finagent/actions)
 
@@ -6,13 +6,15 @@
 
 FinAgent keeps issuer, fiscal year, scope, currency and evidence together. Ask **«Сравни выручку X5 по МСФО и РСБУ за 2025»** in the terminal to see both records and follow the original references.
 
-| Data in the reproducible snapshot | Coverage |
+| MOEX terminal | Coverage |
 |---|---|
 | Russian Federal Tax Service, GIR BO | 46 annual RAS records across 12 legal entities, 2021–2025 with gaps |
 | Consolidated IFRS | X5 and Yandex, FY 2023–2025 |
-| US GAAP | Apple and Microsoft, FY 2023–2024 |
+| Delayed and broker quotes | 32 MOEX tickers, subject to availability |
 | Market risk experiment | 30 TQBR securities, 26,602 daily observations after feature engineering |
-| Document search | Six PDFs, 4,404 passages at 56 words, 2,638 at 96 |
+| Financial statements | 52 annual records across 12 Russian issuers and four IFRS PDFs |
+
+The terminal, question API, PDF routes and scheduled feed checks are limited to the Russian market. No SEC calls are scheduled. The original six-document corpus and benchmark reports remain available offline for reproducibility.
 
 ### Quick start
 
@@ -111,4 +113,4 @@ python scripts/login_check.py
 
 [Russian setup and access guide](docs/ru.md) · [HTTPS benchmark](reports/load-tls.json) · [End-to-end checks](scripts/acceptance.py). A successful refresh can include unavailable external sources. Check `/api/sources` for timestamps, errors and fallback modes. The [load script](scripts/load.py) exercises numerical questions only.
 
-This is a research prototype. It is intended for local use. The standalone developer server has no authentication. Compose uses HTTPS, three roles, optional OIDC bearer validation and an authenticated operations gateway. See [operations and recovery](docs/ru.md#эксплуатация) before starting. Direct MOEX ISS and SEC requests depend on network availability and SEC contact configuration. All documents and weights remain with their original publishers. Confirm applicable data terms before redistribution. No investment advice.
+This is a research prototype. It is intended for local use. The standalone developer server has no authentication. Compose uses HTTPS, three roles, optional OIDC bearer validation and an authenticated operations gateway. See [operations and recovery](docs/ru.md#эксплуатация) before starting. Direct MOEX ISS requests depend on network availability. All documents and weights remain with their original publishers. Confirm applicable data terms before redistribution. No investment advice.

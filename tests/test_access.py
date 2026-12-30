@@ -62,4 +62,4 @@ def test_feed_health(monkeypatch):
     state["news"] = dict(mode="feed", checked="2020-01-01T00:00:00+00:00")
     state["X5"] = dict(mode="archive", error="timeout", checked=sources.now())
     monkeypatch.setattr(status, "sources", lambda: state)
-    assert status.feed_health() == dict(sec=True, moex=False, cbr=False)
+    assert status.feed_health() == dict(moex=False, cbr=False)

@@ -130,3 +130,27 @@ def test_russian_legal_entities(issuer, symbol):
     answer = query(f"Выручка {issuer} за {row['year']}")
     assert answer["facts"][0]["ticker"] == symbol
     assert answer["facts"][0]["value"] == row["values"]["revenue"]
+
+
+def test_moex_scope():
+    payload = client.get("/api/data").json()
+    assert len(payload["rows"]) == payload["health"]["rows"] == 52
+    assert {r["standard"] for r in payload["rows"]} == {"МСФО", "РСБУ"}
+    assert len({r["ticker"] for r in payload["rows"]}) == 12
+    assert client.get("/api/live/MSFT").status_code == 404
+    assert "AAPL" not in client.get("/api/sources").json()
+    for r in rows:
+        if r["currency"] == "USD":
+            assert client.get("/api/pdf/" + r["sha256"]).status_code == 404
+    for q in ["Выручка Apple за 2024", "Обзор MSFT", "Сравни X5 и Microsoft"]:
+        a = client.post(
+            "/api/ask", json=dict(q=q, ticker="X5", standard="МСФО", year=2024)
+        ).json()
+        assert not a["verified"] and not a["notes"]
+    assert (
+        client.post(
+            "/api/ask",
+            json=dict(q="Обзор", ticker="AAPL", standard="US GAAP", year=2024),
+        ).status_code
+        == 404
+    )

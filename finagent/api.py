@@ -16,7 +16,8 @@ from prometheus_client import (
 from pydantic import BaseModel, Field
 
 from .agents import ask
-from .finance import labels, read, risk, rows, summary
+from .finance import labels, read, risk, summary
+from .finance import moex_rows as rows
 from .sources import ALLOWED, update
 from .status import feed_health, probes, sources
 
@@ -50,7 +51,12 @@ class Query(BaseModel):
 
 @app.get("/api/health")
 def health():
-    return dict(ok=True, rows=len(rows), index=Path(".cache/index56.json").exists())
+    return dict(
+        ok=True,
+        market="MOEX",
+        rows=len(rows),
+        index=Path(".cache/index56.json").exists(),
+    )
 
 
 @app.get("/api/data")
@@ -64,7 +70,7 @@ def data():
                 records = {
                     (t, y, s): body
                     for t, y, s, body in db.execute(
-                        "SELECT ticker,fy,standard,body FROM statements"
+                        "SELECT ticker,fy,standard,body FROM statements WHERE body->>'currency'='RUB' AND standard IN ('РСБУ','МСФО')"
                     )
                 }
             current = [records[r["ticker"], r["year"], r["standard"]] for r in rows]
@@ -85,8 +91,13 @@ def data():
 
 @app.post("/api/ask")
 def query(s: Query):
+    if s.ticker not in {r["ticker"] for r in rows} or s.standard not in {
+        "МСФО",
+        "РСБУ",
+    }:
+        raise HTTPException(404, "Доступна только отчётность эмитентов Мосбиржи")
     with latency.time():
-        a = ask(**s.model_dump())
+        a = ask(moex_only=True, **s.model_dump())
     count.labels("verified" if a["verified"] else "abstain").inc()
     return a
 
@@ -195,7 +206,7 @@ def live(key: str):
             pass
     value = update(key)
     live_count.labels(
-        "cbr" if key == "news" else "sec" if key in ["AAPL", "MSFT"] else "moex",
+        "cbr" if key == "news" else "moex",
         value.get("error", "ok"),
     ).inc()
     if cache:

@@ -2,7 +2,6 @@
 
 import json
 import os
-import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -66,19 +65,12 @@ def news():
 
 
 import math
-import re
 import tempfile
-import threading
 from datetime import datetime, timezone
 
 LIVE = Path(os.environ.get("LIVE_DIR", ".cache/live"))
 RU = set(market) | {r["ticker"] for r in rows if r["currency"] == "RUB"}
-ALLOWED = RU | set(CIK) | {"news"}
-SEC_LOCK = threading.Lock()
-
-
-class MissingContact(Exception):
-    pass
+ALLOWED = RU | {"news"}
 
 
 class NoTrade(Exception):
@@ -90,8 +82,6 @@ def now():
 
 
 def url_for(t):
-    if t in CIK:
-        return f"https://data.sec.gov/api/xbrl/companyfacts/CIK{CIK[t]}.json"
     if t not in RU:
         raise ValueError("Unknown instrument")
     return f"https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/{t}.json"
@@ -164,22 +154,6 @@ def extract_sec(t, obj):
     )
 
 
-def sec(t):
-    agent = os.getenv("SEC_USER_AGENT", "").strip()
-    if not re.fullmatch(r"[^\r\n]+\s+[^\s@]+@[^\s@]+\.[^\s@]+", agent):
-        raise MissingContact()
-    with SEC_LOCK:
-        time.sleep(0.5)
-        r = requests.get(
-            url_for(t),
-            headers={"User-Agent": agent},
-            timeout=(7, 25),
-            allow_redirects=False,
-        )
-        r.raise_for_status()
-        return extract_sec(t, r.json())
-
-
 def save(name, value):
     LIVE.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", dir=LIVE, delete=False) as f:
@@ -191,14 +165,12 @@ def import_file(key, filename):
     if key not in ALLOWED - {"news"}:
         raise ValueError("Unsupported import")
     obj = json.loads(Path(filename).read_bytes())
-    value = extract_sec(key, obj) if key in CIK else extract_moex(key, obj)
+    value = extract_moex(key, obj)
     save(key, dict(value, mode="import", received=now()))
     return key
 
 
 def reason(e):
-    if isinstance(e, MissingContact):
-        return "contact_required"
     if isinstance(e, NoTrade):
         return "no_trade"
     if isinstance(e, requests.HTTPError):
@@ -217,21 +189,6 @@ def fallback(t):
     if path.exists():
         saved = json.loads(path.read_text())
         return dict(saved, mode="import" if saved.get("mode") == "import" else "cached")
-    if t in CIK:
-        series = [r for r in rows if r["ticker"] == t and r["standard"] == "US GAAP"]
-        items = [
-            dict(metric=k, usd=r["values"][k] * 1000000, end=str(r["year"]))
-            for r in sorted(series, key=lambda x: x["year"])
-            for k in ("revenue", "profit", "assets", "equity")
-        ]
-        return dict(
-            source="AnnualReports · US GAAP PDF",
-            mode="archive",
-            ticker=t,
-            url=series[0]["url"],
-            asof=items[-1]["end"],
-            items=items,
-        )
     archive = LIVE / "archive.json"
     return json.loads(archive.read_text()).get(t) if archive.exists() else None
 
@@ -269,12 +226,10 @@ def update(key):
                     ):
                         return dict(alternative, checked=now(), error="stale")
                     raise
-            else:
-                result = sec(key)
+
     except (
         ET.ParseError,
         requests.RequestException,
-        MissingContact,
         NoTrade,
         KeyError,
         ValueError,
@@ -300,7 +255,7 @@ def update(key):
 
 def sync():
     status = {}
-    for key in ["news", "X5", "YDEX", "AAPL", "MSFT"]:
+    for key in ["news", "X5", "YDEX"]:
         response = update(key)
         status[key] = response.get("error", response["mode"])
     return status

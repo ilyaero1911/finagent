@@ -5,7 +5,6 @@ x-app: &app
   restart: unless-stopped
   environment: &env
     MOEX_HTTPS_PROXY: ${MOEX_HTTPS_PROXY:-}
-    SEC_USER_AGENT: ${SEC_USER_AGENT:-}
     REDIS_URL: rediss://:${REDIS_PASSWORD:?run configure}@cache:6379/0?ssl_ca_certs=/ca.crt&ssl_cert_reqs=required&ssl_check_hostname=true
     PGHOST: warehouse
     PGPORT: "5432"

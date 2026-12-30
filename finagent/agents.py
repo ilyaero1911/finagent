@@ -14,6 +14,7 @@ class State(TypedDict, total=False):
     ticker: str
     standard: str
     year: int
+    moex_only: bool
     selection: list
     fields: list
     facts: list
@@ -67,6 +68,8 @@ def research(s):
         t not in aliases and t not in ("US", "GAAP", "PDF", "RUB", "USD", "IFRS")
         for t in re.findall(r"\b[A-Z]{2,6}\b", s["q"])
     ):
+        return dict(selection=[])
+    if s.get("moex_only") and (set(names) & {"AAPL", "MSFT"} or "gaap" in q):
         return dict(selection=[])
     years = [int(y) for y in re.findall(r"\b(?:19|20)\d{2}\b", q)] or [s["year"]]
     if len(years) == 2 and re.search(r"\d{4}\s*[-–—]\s*\d{4}", q):

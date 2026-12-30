@@ -10,6 +10,10 @@ def read(p):
 
 
 rows = read("data/groups.json") + read("data/fns.json")
+# Keep the original offline benchmark corpus intact.
+moex_rows = [
+    r for r in rows if r["currency"] == "RUB" and r["standard"] in ("РСБУ", "МСФО")
+]
 risk = read("reports/risk.json")
 market = {r["ticker"]: r for r in risk["scores"]}
 labels = dict(
