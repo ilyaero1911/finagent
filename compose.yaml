@@ -129,6 +129,7 @@ services:
     environment: {LIVE_DIR: /var/lib/finagent}
     volumes: [./.cache/live:/var/lib/finagent]
   api: &webapp
+    networks: {default: {}, ingress: {ipv4_address: 10.245.61.2}}
     <<: *app
     volumes:
       - ./.cache:/app/.cache:ro
@@ -159,6 +160,7 @@ services:
       retries: 10
   replica:
     <<: *webapp
+    networks: {default: {}, ingress: {ipv4_address: 10.245.61.3}}
   jobs:
     <<: *app
     volumes:
@@ -225,6 +227,7 @@ services:
     command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.path=/prometheus","--web.config.file=/web.yml"]
     volumes: [./infra/finagent.rules.yml:/etc/prometheus/finagent.rules.yml:ro, ./.runtime/tls/prometheus:/tls:ro, ./.runtime/tls/ca.crt:/ca.crt:ro, ./.runtime/scrape-password:/scrape-password:ro, ./infra/prom-web.yml:/web.yml:ro, ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro, promdata:/prometheus]
   operations:
+    networks: [default, ingress]
     image: nginx:stable-alpine
     restart: unless-stopped
     depends_on: [api, replica, prometheus, mlflow]
@@ -252,3 +255,9 @@ volumes:
   tracking:
   promdata:
   grafana:
+networks:
+  ingress:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.245.61.0/29
