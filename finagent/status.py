@@ -55,7 +55,7 @@ def feed_health():
     from .quotes import board
 
     for quote in board()["items"]:
-        if quote["mode"] == "delayed":
+        if quote["mode"] in ("delayed", "stream"):
             state[quote["ticker"]] = dict(quote, checked=quote["received"])
     result = {}
     for provider, keys in {
@@ -75,7 +75,7 @@ def feed_health():
                     0 <= age <= 96 * 3600
                     and not record.get("error")
                     and record.get("mode")
-                    in ("delayed", "previous_close", "filing", "feed")
+                    in ("delayed", "previous_close", "filing", "feed", "stream")
                 )
             except (ValueError, TypeError, KeyError):
                 valid = False

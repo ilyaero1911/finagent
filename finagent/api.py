@@ -100,7 +100,7 @@ def states():
 
     state = sources()
     for q in board()["items"]:
-        if q["ticker"] in ("X5", "YDEX") and q["mode"] == "delayed":
+        if q["ticker"] in ("X5", "YDEX") and q["mode"] in ("delayed", "stream"):
             state[q["ticker"]] = dict(q, checked=q["received"])
     return state
 
@@ -146,10 +146,45 @@ def quotes():
     return board()
 
 
+@app.get("/api/quotes/events")
+async def events():
+    import asyncio
+
+    from fastapi.responses import StreamingResponse
+
+    from .quotes import LIVE, board
+
+    async def data():
+        last = None
+        for n in range(600):
+            try:
+                revision = (LIVE / "broker.json").stat().st_mtime_ns
+            except FileNotFoundError:
+                revision = 0
+            if revision != last or n % 10 == 0:
+                last = revision
+                payload = await asyncio.to_thread(board)
+                yield "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
+            await asyncio.sleep(0.1)
+
+    return StreamingResponse(
+        data(),
+        media_type="text/event-stream",
+        headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"},
+    )
+
+
 @app.get("/api/live/{key}")
 def live(key: str):
     if key not in ALLOWED:
         raise HTTPException(404, "Эмитент не найден")
+    from datetime import datetime, timezone
+
+    from .quotes import broker
+
+    tick = broker(datetime.now(timezone.utc)).get(key)
+    if tick:
+        return dict(tick, cache_hit=False)
     name = "finagent:live:v3:" + key
     if cache:
         try:

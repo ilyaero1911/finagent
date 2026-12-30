@@ -79,9 +79,34 @@ def render(row, clock):
     )
 
 
+def broker(clock):
+    try:
+        feed = json.loads((LIVE / "broker.json").read_bytes())
+        if (
+            not 0
+            <= (clock - datetime.fromisoformat(feed["heartbeat"])).total_seconds()
+            <= 4
+        ):
+            return {}
+        fresh = {}
+        for ticker, row in feed["items"].items():
+            age = (clock - datetime.fromisoformat(row["asof"])).total_seconds()
+            if ticker in RU and ticker == row["ticker"] and 0 <= age <= 10:
+                fresh[ticker] = dict(row, age_seconds=int(age), mode="stream")
+        return fresh
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return {}
+
+
 def board():
     current = datetime.now(timezone.utc)
-    items = [item for row in snapshot().values() if (item := render(row, current))]
+    items = {
+        item["ticker"]: item
+        for row in snapshot().values()
+        if (item := render(row, current))
+    }
+    items.update(broker(current))
+    items = list(items.values())
     return dict(
         items=sorted(items, key=lambda x: x["ticker"]),
         missing=sorted(RU - {r["ticker"] for r in items}),

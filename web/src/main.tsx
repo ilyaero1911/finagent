@@ -176,6 +176,7 @@ function Table({ rows, cols }: { rows: Row[]; cols: string[] }) {
   );
 }
 const modes: Record<string, string> = {
+  stream: "Поток брокера",
   stale: "Старше часа",
   archive: "Архив",
   cached: "Последний сохранённый ответ",
@@ -204,20 +205,27 @@ function Board() {
   const [board, set] = useState<any>(),
     [failed, fail] = useState(false);
   React.useEffect(() => {
-    const load = () =>
-      fetch("/api/quotes")
-        .then((r) => {
-          if (!r.ok) throw Error();
-          return r.json();
-        })
-        .then((b) => {
-          set(b);
-          fail(false);
-        })
-        .catch(() => fail(true));
-    load();
-    const id = setInterval(load, 60000);
-    return () => clearInterval(id);
+    const events = new EventSource("/api/quotes/events");
+    let received = Date.now();
+    const reset = () => {
+      fail(true);
+      set(undefined);
+    };
+    events.onmessage = (e) => {
+      received = Date.now();
+      set(JSON.parse(e.data));
+      fail(false);
+    };
+    events.onerror = () => {
+      if (events.readyState === EventSource.CLOSED) reset();
+    };
+    const watch = setInterval(() => {
+      if (Date.now() - received > 3500) reset();
+    }, 500);
+    return () => {
+      events.close();
+      clearInterval(watch);
+    };
   }, []);
   return (
     <article className="card card-body mb-3">
@@ -230,9 +238,16 @@ function Board() {
         >
           InvestFunds ↗
         </a>{" "}
-        · С задержкой · Время сделки по Москве
+        · Резерв с задержкой · Время по Москве
       </p>
-      {failed && <p role="alert">Не удалось обновить таблицу</p>}
+      {board && (
+        <p className="text-secondary">
+          {board.items.some((x: any) => x.mode === "stream")
+            ? "Поток брокера · БКС показывает время обновления котировки, Алор — время последней сделки."
+            : "Свежих сообщений брокера нет. Показаны данные с задержкой."}
+        </p>
+      )}
+      {failed && <p role="alert">Соединение с таблицей прервано</p>}
       {board && (
         <>
           <div className="table-responsive" style={{ maxHeight: 360 }}>
@@ -242,6 +257,7 @@ function Board() {
                   <th>Тикер</th>
                   <th>Цена, ₽</th>
                   <th>Дата и время</th>
+                  <th>Источник</th>
                   <th>Давность</th>
                 </tr>
               </thead>
@@ -253,18 +269,23 @@ function Board() {
                     </td>
                     <td>{fmt(x.last, 4)}</td>
                     <td>{x.asof.slice(0, 19).replace("T", " ")}</td>
+                    <td>{x.source}</td>
                     <td>
                       <span
                         className={
-                          x.mode === "stale"
-                            ? "badge bg-orange-lt"
-                            : "badge bg-blue-lt"
+                          x.mode === "stream"
+                            ? "badge bg-green-lt"
+                            : x.mode === "stale"
+                              ? "badge bg-orange-lt"
+                              : "badge bg-blue-lt"
                         }
                       >
                         {x.mode === "stale" ? "Устарела · " : ""}
-                        {x.age_minutes == null
-                          ? "без времени"
-                          : x.age_minutes + " мин"}
+                        {x.mode === "stream"
+                          ? x.age_seconds + " с"
+                          : x.age_minutes == null
+                            ? "без времени"
+                            : x.age_minutes + " мин"}
                       </span>
                     </td>
                   </tr>
