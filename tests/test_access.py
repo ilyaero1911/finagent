@@ -56,10 +56,33 @@ def test_oidc(monkeypatch):
 
 def test_feed_health(monkeypatch):
     from finagent import sources, status, quotes
-    monkeypatch.setattr(quotes,"board",lambda:{"items":[]})
+
+    monkeypatch.setattr(quotes, "board", lambda: {"items": []})
 
     state = {k: dict(mode="filing", checked=sources.now()) for k in ("AAPL", "MSFT")}
     state["news"] = dict(mode="feed", checked="2020-01-01T00:00:00+00:00")
     state["X5"] = dict(mode="archive", error="timeout", checked=sources.now())
     monkeypatch.setattr(status, "sources", lambda: state)
     assert status.feed_health() == dict(moex=False, cbr=False)
+
+
+def test_newer_stale_quote_beats_archive_but_does_not_pass_health(
+    monkeypatch, tmp_path
+):
+    import json
+    from finagent import quotes, status
+
+    monkeypatch.setattr(status, "LIVE", tmp_path)
+    (tmp_path / "status-X5.json").write_text(
+        json.dumps(dict(mode="archive", asof="2026-09-07"))
+    )
+    q = dict(
+        ticker="X5",
+        mode="stale",
+        asof="2026-12-30T23:38:54+03:00",
+        received="2026-12-30T21:43:45+00:00",
+    )
+    monkeypatch.setattr(quotes, "board", lambda: {"items": [q]})
+    assert status.sources()["X5"]["asof"] == q["asof"]
+    assert status.sources()["X5"]["mode"] == "stale"
+    assert not status.feed_health()["moex"]

@@ -107,13 +107,7 @@ live_count = Counter("finagent_external", "Outbound responses", ["provider", "ou
 
 @app.get("/api/sources")
 def states():
-    from .quotes import board
-
-    state = sources()
-    for q in board()["items"]:
-        if q["ticker"] in ("X5", "YDEX") and q["mode"] in ("delayed", "stream"):
-            state[q["ticker"]] = dict(q, checked=q["received"])
-    return state
+    return sources()
 
 
 feed_up = Gauge(

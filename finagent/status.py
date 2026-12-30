@@ -40,11 +40,24 @@ def probes(cache):
 
 
 def sources():
-    return {
+    from .quotes import board
+
+    state = {
         key: json.loads(p.read_text())
         for key in sorted(ALLOWED)
         if (p := LIVE / f"status-{key}.json").exists()
     }
+
+    for quote in board()["items"]:
+        key = quote["ticker"]
+        if key not in ("X5", "YDEX"):
+            continue
+        existing = state.get(key, {})
+        if quote["mode"] in ("delayed", "stream") or quote["asof"] >= existing.get(
+            "asof", ""
+        ):
+            state[key] = dict(quote, checked=quote["received"])
+    return state
 
 
 def feed_health():
@@ -52,11 +65,6 @@ def feed_health():
     from datetime import datetime, timezone
 
     state = sources()
-    from .quotes import board
-
-    for quote in board()["items"]:
-        if quote["mode"] in ("delayed", "stream"):
-            state[quote["ticker"]] = dict(quote, checked=quote["received"])
     result = {}
     for provider, keys in {
         "moex": ["X5", "YDEX"],
