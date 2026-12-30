@@ -13,12 +13,17 @@ jobs:
       - name: Validate ISS TQBR response without storing prices
         run: |
           python3 - <<'PY'
-          import json, urllib.request
+          import json, urllib.request, urllib.error
           url='https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/X5.json?iss.meta=off&iss.only=marketdata&marketdata.columns=SECID,BOARDID,LAST,SYSTIME'
-          with urllib.request.urlopen(url,timeout=25) as response:
-              block=json.load(response)['marketdata']
+          try:
+              with urllib.request.urlopen(url,timeout=25) as response:
+                  block=json.load(response)['marketdata']
+          except Exception as exc:
+              print(f"::error::ISS {type(exc).__name__} {getattr(exc, 'code', '')}")
+              raise
           rows=[dict(zip(block['columns'],r)) for r in block['data']]
           if not any(r.get('SECID')=='X5' and r.get('BOARDID')=='TQBR' and 'LAST' in r for r in rows):
-              raise SystemExit('Unexpected ISS schema')
+              print('::error::Unexpected ISS schema')
+              raise SystemExit(1)
           print('ISS response schema verified')
           PY
