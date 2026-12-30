@@ -20,4 +20,4 @@ jobs:
       - run: npm ci && npm run build
         working-directory: web
       - run: python -m pytest -q
-      - run: docker compose --profile lab config --quiet
+      - run: python scripts/configure.py && docker compose config --quiet

@@ -1,6 +1,7 @@
 """Loopback-only smoke benchmark, warm workers, no external traffic."""
 
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from time import perf_counter
@@ -8,7 +9,8 @@ from time import perf_counter
 import httpx
 import numpy as np
 
-url = "http://127.0.0.1:8765/api/ask"
+port = int(os.getenv("API_PORT", "8765"))
+url = f"http://127.0.0.1:{port}/api/ask"
 
 
 def one(i):
@@ -36,7 +38,7 @@ def one(i):
 
 with httpx.Client(timeout=12, trust_env=False) as client, ThreadPoolExecutor(8) as pool:
     if not one(0)[0]:
-        raise RuntimeError("Start API on port 8765")
+        raise RuntimeError(f"Start API on port {port}")
     start = perf_counter()
     results = list(pool.map(one, range(400)))
     elapsed = perf_counter() - start
@@ -54,4 +56,6 @@ with httpx.Client(timeout=12, trust_env=False) as client, ThreadPoolExecutor(8) 
         ),
     )
     print(report)
-    Path("reports/load.json").write_text(json.dumps(report, indent=2))
+    Path(
+        "reports/load.json" if port == 8765 else "reports/load-compose.json"
+    ).write_text(json.dumps(report, indent=2))

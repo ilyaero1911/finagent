@@ -1,7 +1,5 @@
-import functools
 import json
 import os
-import time
 from pathlib import Path
 
 import redis
@@ -13,7 +11,8 @@ from pydantic import BaseModel, Field
 
 from .agents import ask
 from .finance import labels, read, risk, rows, summary
-from .sources import daily, news, sec
+from .sources import ALLOWED, update
+from .status import probes, sources
 
 cache = (
     redis.Redis.from_url(
@@ -41,8 +40,26 @@ def health():
 
 @app.get("/api/data")
 def data():
+    current = rows
+    if os.getenv("PGHOST"):
+        import psycopg
+
+        try:
+            with psycopg.connect(connect_timeout=3) as db:
+                records = {
+                    (t, y, s): body
+                    for t, y, s, body in db.execute(
+                        "SELECT ticker,fy,standard,body FROM statements"
+                    )
+                }
+            current = [records[r["ticker"], r["year"], r["standard"]] for r in rows]
+            if current != rows or len(records) != len(rows):
+                raise ValueError()
+        except (psycopg.Error, KeyError, ValueError):
+            raise HTTPException(503, "Хранилище не синхронизировано с индексом")
+
     return dict(
-        rows=[summary(r) for r in rows],
+        rows=[summary(r) for r in current],
         labels=labels,
         risk=risk,
         health=health(),
@@ -59,33 +76,56 @@ def query(s: Query):
     return a
 
 
-@functools.lru_cache(maxsize=128)
-def fetch(key, minute):
-    if key == "news":
-        return news()
-    return sec(key) if key in ["AAPL", "MSFT"] else daily(key)
+live_count = Counter("finagent_external", "Outbound responses", ["provider", "outcome"])
+
+
+@app.get("/api/sources")
+def states():
+    return sources()
+
+
+@app.get("/api/ready")
+def ready():
+    checks = (
+        probes(cache) if os.getenv("PGHOST") and cache else {"snapshot": bool(rows)}
+    )
+    if not all(checks.values()):
+        raise HTTPException(503, checks)
+    return checks
+
+
+@app.get("/api/pdf/{digest}")
+def pdf(digest: str):
+    if not os.getenv("MINIO_ENDPOINT") or digest not in {r.get("sha256") for r in rows}:
+        raise HTTPException(404)
+    from .publish import read_document
+
+    return Response(read_document(digest), media_type="application/pdf")
 
 
 @app.get("/api/live/{key}")
 def live(key: str):
-    try:
-        name = "finagent:live:" + key
-        if cache:
-            try:
-                payload = cache.get(name)
-                if payload:
-                    return json.loads(payload)
-            except redis.RedisError:
-                pass
-        value = fetch(key, int(time.time() / 60))
-        if cache:
-            try:
-                cache.setex(name, 45, json.dumps(value))
-            except redis.RedisError:
-                pass
-        return value
-    except Exception:
-        raise HTTPException(503, "Источник недоступен. Архивные показатели сохранены.")
+    if key not in ALLOWED:
+        raise HTTPException(404, "Эмитент не найден")
+    name = "finagent:live:v2:" + key
+    if cache:
+        try:
+            payload = cache.get(name)
+            if payload:
+                return dict(json.loads(payload), cache_hit=True)
+        except redis.RedisError:
+            pass
+    value = update(key)
+    live_count.labels(
+        "cbr" if key == "news" else "sec" if key in ["AAPL", "MSFT"] else "moex",
+        value.get("error", "ok"),
+    ).inc()
+    if cache:
+        try:
+            cache.setex(name, 120 if value.get("error") else 60, json.dumps(value))
+        except redis.RedisError:
+            pass
+    return dict(value, cache_hit=False)
 
 
 @app.get("/metrics")

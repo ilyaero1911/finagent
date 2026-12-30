@@ -86,6 +86,21 @@ The [market archive](https://github.com/vitalio1895/moex-candles/tree/fd2589ae22
 
 ### Deployment boundaries
 
-[Docker Compose](compose.yaml) configures the API, Redis, Prometheus and Grafana. The optional lab profile adds Postgres, MinIO and Qdrant. [Airflow](infra/airflow_dag.py) runs on a separate worker. The local demo uses files and NumPy. [Deployment notes](docs/ru.md) distinguish tested paths from configuration.
+[Docker Compose](compose.yaml) runs a single-host stack. PostgreSQL serves the statement inventory. The calculation graph uses its matching versioned snapshot. MinIO stores six hash-verified PDFs. Document queries combine remote Qdrant scores with BM25 and ONNX reranking. Redis caches external responses. Airflow orchestrates validation, source checks, publication and logging of saved metrics to MLflow. Prometheus and Grafana monitor API usage.
+
+After installing Python dependencies, run the following from the repository root with Docker Compose v2 available. The first build compiles MinIO from a pinned source archive. Allow time for the scheduler to register the DAG before triggering it.
+
+~~~bash
+python scripts/configure.py
+make index
+python scripts/market_snapshot.py
+docker compose build objects api
+docker compose up -d --no-build
+docker compose exec scheduler airflow dags trigger finagent_refresh
+# After the run succeeds in Airflow
+python scripts/acceptance.py
+~~~
+
+[Russian setup and access guide](docs/ru.md) · [Local CPU benchmark](reports/load-compose.json) · [End-to-end checks](scripts/acceptance.py). A successful refresh can include unavailable external sources. Check `/api/sources` for timestamps, errors and fallback modes. The [load script](scripts/load.py) exercises numerical questions only.
 
 This is a research prototype. It is intended for local use. There is no public authentication layer. Direct MOEX ISS and SEC requests depend on network availability and SEC contact configuration. All documents and weights remain with their original publishers. Confirm applicable data terms before redistribution. No investment advice.

@@ -7,3 +7,7 @@ web/node_modules
 web/dist
 .pytest_cache
 .ruff_cache
+.env.*
+.runtime
+**/*.pem
+**/*.key

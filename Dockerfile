@@ -8,8 +8,8 @@ FROM python:3.13-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 curl && rm -rf /var/lib/apt/lists/* && useradd --create-home analyst
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements-runtime.txt .
+RUN pip install --no-cache-dir --timeout 120 -r requirements-runtime.txt
 COPY --chown=analyst . .
 COPY --from=ui /ui/dist web/dist
 RUN mkdir -p .cache && chown analyst .cache

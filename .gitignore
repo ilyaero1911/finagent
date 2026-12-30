@@ -11,3 +11,6 @@ dist/
 mlruns/
 catboost_info/
 *.log
+.env.*
+.runtime/
+!.env.example

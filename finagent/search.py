@@ -128,10 +128,14 @@ def build(size=56):
     print(size, len(items), flush=True)
 
 
+import os
+
+
 class Search:
     def __init__(self, size=56):
         self.items = json.loads((CACHE / f"index{size}.json").read_text())
-        self.vec = np.load(CACHE / f"index{size}.npy")
+        self.remote = size == 56 and bool(os.getenv("QDRANT_URL"))
+        self.vec = None if self.remote else np.load(CACHE / f"index{size}.npy")
         self.bm = BM25Okapi([words(x["text"]) for x in self.items])
 
     def rank(self, q, doc):
@@ -141,7 +145,33 @@ class Search:
         if not len(idx):
             return {}
         sparse = self.bm.get_scores(words(q))[idx]
-        dense = self.vec[idx] @ encode([q])[0]
+        embedding = encode([q])[0]
+        if self.remote:
+            from contextlib import closing
+
+            from .publish import collection, models, vector_store
+
+            with closing(vector_store()) as client:
+                hits = client.query_points(
+                    collection_name=collection(),
+                    query=embedding.tolist(),
+                    query_filter=models.Filter(
+                        must=[
+                            models.FieldCondition(
+                                key="doc", match=models.MatchValue(value=doc)
+                            )
+                        ]
+                    ),
+                    search_params=models.SearchParams(exact=True),
+                    limit=len(idx),
+                    with_payload=False,
+                ).points
+            values = {point.id: point.score for point in hits}
+            if set(values) != set(idx):
+                raise RuntimeError("Incomplete Qdrant results")
+            dense = np.array([values[i] for i in idx])
+        else:
+            dense = self.vec[idx] @ embedding
         scores = {"bm25": sparse, "dense": dense}
         scores["rrf"] = sum(
             1 / (20 + np.argsort(np.argsort(-s))) for s in (sparse, dense)

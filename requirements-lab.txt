@@ -5,5 +5,5 @@ matplotlib>=3.9
 mlflow>=3,<4
 psycopg[binary]>=3.2,<4
 minio>=7.2,<8
-qdrant-client>=1.14,<2
+qdrant-client>=1.14,<1.16
 lightgbm>=4.5,<5

@@ -1,9 +1,24 @@
-"""Airflow 2.10+, installed separately. Set FINAGENT_HOME on the worker."""
+"""Isolated scheduler. It calls a restricted worker, never the Docker daemon."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from airflow import DAG
-from airflow.operators.bash import BashOperator
+from airflow.operators.python import PythonOperator
+
+
+def dispatch(operation):
+    import os
+
+    import requests
+
+    response = requests.post(
+        f"http://jobs:8787/run/{operation}",
+        headers={"Authorization": "Bearer " + os.environ["INTERNAL_TOKEN"]},
+        timeout=(5, 600),
+    )
+    response.raise_for_status()
+    return response.json()
+
 
 with DAG(
     "finagent_refresh",
@@ -11,17 +26,18 @@ with DAG(
     schedule="30 5 * * 1-5",
     catchup=False,
     max_active_runs=1,
-    default_args={"retries": 2},
+    default_args={
+        "retries": 1,
+        "retry_delay": timedelta(seconds=30),
+        "execution_timeout": timedelta(minutes=12),
+    },
 ) as dag:
 
-    def step(name, module):
-        return BashOperator(
-            task_id=name,
-            bash_command='cd "${FINAGENT_HOME:?}" && .venv/bin/python -m ' + module,
-        )
+    def step(name):
+        return PythonOperator(task_id=name, python_callable=dispatch, op_args=[name])
 
-    fns = step("gir_bo", "finagent.fns")
-    sources = step("external_snapshots", "finagent.sources")
-    index = step("reports", "finagent.search")
-    publish = step("snapshot", "finagent.publish")
-    [fns, index, sources] >> publish
+    check = step("validate")
+    external = step("sources")
+    publish = step("publish")
+    tracking = step("track")
+    check >> [external, publish] >> tracking

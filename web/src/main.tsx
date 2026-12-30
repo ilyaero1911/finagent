@@ -41,6 +41,7 @@ type Row = {
   url: string;
   values: Record<string, number>;
   evidence: Record<string, Source[]>;
+  sha256?: string;
   inn?: string;
 };
 type Source = {
@@ -174,6 +175,30 @@ function Table({ rows, cols }: { rows: Row[]; cols: string[] }) {
     </div>
   );
 }
+const modes: Record<string, string> = {
+  archive: "Архив",
+  cached: "Последний сохранённый ответ",
+  import: "Импорт файла",
+  delayed: "С задержкой",
+  previous_close: "Предыдущее закрытие",
+  filing: "Годовая отчётность",
+  feed: "Лента ЦБ",
+  unavailable: "Нет данных",
+};
+const errors: Record<string, string> = {
+  contact_required: "Нужен контакт SEC в .env",
+  timeout: "Превышено время ожидания",
+  http_403: "Доступ запрещён",
+  tls_error: "Ошибка TLS",
+  no_trade: "Нет цены",
+  connection_error: "Ошибка соединения",
+  invalid_response: "Ошибка формата",
+};
+function statusText(x: any) {
+  return [modes[x.mode], x.source, x.asof, errors[x.error] || x.error]
+    .filter(Boolean)
+    .join(" · ");
+}
 function App() {
   const [tab, T] = useState(0),
     [idx, I] = useState(0),
@@ -182,6 +207,9 @@ function App() {
     [result, R] = useState<any>(),
     [busy, B] = useState(false),
     [live, L] = useState(""),
+    [link, setLink] = useState(""),
+    [services, setServices] = useState<Record<string, boolean>>({}),
+    [feeds, setFeeds] = useState<Record<string, any>>({}),
     [filter, F] = useState(""),
     [peer, P] = useState("margin");
   const r = D.rows[idx],
@@ -239,24 +267,46 @@ function App() {
       B(false);
     }
   };
+  function inspect() {
+    fetch("/api/ready")
+      .then((r) => r.json())
+      .then((x) => setServices(x.detail || x))
+      .catch(() => setServices({ API: false }));
+    fetch("/api/sources")
+      .then((r) => r.json())
+      .then(setFeeds)
+      .catch(() => setFeeds({}));
+  }
+  React.useEffect(() => {
+    L("");
+    setLink("");
+    if (tab === 4) inspect();
+  }, [tab, ticker]);
   const refresh = async (key: string) => {
+    setLink("");
     L("Загрузка…");
     try {
       const x = await (await fetch("/api/live/" + key)).json();
+      setLink(x.url || "");
       L(
         x.detail ||
-          (Array.isArray(x)
-            ? x.map((n) => n.date + " · " + n.title).join("\n")
-            : x.items
-              ? x.items
-                  .slice(-8)
-                  .map(
-                    (a: any) =>
-                      a.end + " " + a.metric + " " + fmt(a.usd) + " USD",
-                  )
-                  .join("\n")
-              : x.ticker + " · " + fmt(x.last) + " ₽ · " + x.asof),
+          [
+            statusText(x),
+            x.cache_hit ? "Ответ из Redis" : "",
+            x.news?.map((n: any) => n.date + " · " + n.title).join("\n") ||
+              x.items
+                ?.slice(-8)
+                .map(
+                  (a: any) =>
+                    a.end + " " + a.metric + " " + fmt(a.usd) + " USD",
+                )
+                .join("\n") ||
+              (x.last ? x.ticker + " · " + fmt(x.last) + " ₽" : ""),
+          ]
+            .filter(Boolean)
+            .join("\n"),
       );
+      inspect();
     } catch {
       L("Источник недоступен");
     }
@@ -793,10 +843,50 @@ function App() {
                       Новости Банка России
                     </button>
                   </div>
-                  <pre>{live}</pre>
+                  {live && <pre style={{ whiteSpace: "pre-wrap" }}>{live}</pre>}
+                  {link && (
+                    <a href={link} target="_blank" rel="noreferrer">
+                      Источник ответа ↗
+                    </a>
+                  )}
+                  {services.minio && r.sha256 && (
+                    <a
+                      href={"/api/pdf/" + r.sha256}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Открыть проверенный PDF в MinIO ↗
+                    </a>
+                  )}
                   <a href={r.url} target="_blank" rel="noreferrer">
                     Открыть отчёт ↗
                   </a>
+                </article>
+                <article className="card card-body mb-3">
+                  <h3 className="card-title">
+                    <Activity size={18} /> Состояние системы
+                  </h3>
+                  <div className="d-flex flex-wrap gap-2 mb-3">
+                    {Object.entries(services).map(([name, ok]) => (
+                      <span
+                        key={name}
+                        className={ok ? "badge bg-green-lt" : "badge bg-red-lt"}
+                      >
+                        {name} · {ok ? "готов" : "ошибка"}
+                      </span>
+                    ))}
+                  </div>
+                  {Object.entries(feeds).map(([k, x]) => (
+                    <div key={k} className="py-2 border-top">
+                      <b>{k === "news" ? "ЦБ" : k}</b> · {statusText(x)}
+                      <div className="small text-secondary">
+                        Проверка {new Date(x.checked).toLocaleString("ru-RU")}
+                      </div>
+                    </div>
+                  ))}
+                  <button onClick={inspect} className="btn mt-2">
+                    Обновить статус
+                  </button>
                 </article>
                 <article className="card card-body mb-3">
                   <h3 className="card-title">
