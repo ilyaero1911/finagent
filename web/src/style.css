@@ -214,7 +214,7 @@ b {
   background: #5735dc;
   color: white;
   box-shadow: 0 5px 16px #5428df47;
-  transform: translateY(-1px);
+  transform: scale(1.015);
 }
 .iconbtn,
 .searchbutton {
@@ -504,9 +504,14 @@ b {
   color: color-mix(in srgb, var(--muted) 68%, transparent);
 }
 .kpi:hover {
-  transform: translateY(-3px);
   border-color: color-mix(in srgb, var(--accent) 32%, var(--edge));
   box-shadow: 0 7px 20px #423b8510;
+}
+.kpi .tile-icon {
+  transition: transform 0.2s;
+}
+.kpi:hover .tile-icon {
+  transform: scale(1.07);
 }
 .kpi:hover .more {
   transform: translate(2px, -2px);
@@ -664,7 +669,7 @@ b {
   border-color: #ffffff72;
   background: #ffffff32;
   color: white;
-  transform: translateY(-2px);
+  transform: scale(1.02);
 }
 .assistant :focus-visible {
   outline-color: #fff;
@@ -1427,6 +1432,14 @@ dialog.wide {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  button:hover,
+  button:active,
+  .kpi:hover .tile-icon,
+  .kpi:hover .more,
+  .assistant:hover .ai-silk,
+  .brand:hover img {
+    transform: none !important;
+  }
   *,
   *::before,
   *::after {
