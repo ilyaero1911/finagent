@@ -12,9 +12,10 @@ def dispatch(operation):
     import requests
 
     response = requests.post(
-        f"http://jobs:8787/run/{operation}",
+        f"https://jobs:8787/run/{operation}",
         headers={"Authorization": "Bearer " + os.environ["INTERNAL_TOKEN"]},
         timeout=(5, 600),
+        verify="/ca.crt",
     )
     response.raise_for_status()
     return response.json()

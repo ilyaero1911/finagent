@@ -101,6 +101,6 @@ docker compose exec scheduler airflow dags trigger finagent_refresh
 python scripts/acceptance.py
 ~~~
 
-[Russian setup and access guide](docs/ru.md) · [Local CPU benchmark](reports/load-compose.json) · [End-to-end checks](scripts/acceptance.py). A successful refresh can include unavailable external sources. Check `/api/sources` for timestamps, errors and fallback modes. The [load script](scripts/load.py) exercises numerical questions only.
+[Russian setup and access guide](docs/ru.md) · [HTTPS benchmark](reports/load-tls.json) · [End-to-end checks](scripts/acceptance.py). A successful refresh can include unavailable external sources. Check `/api/sources` for timestamps, errors and fallback modes. The [load script](scripts/load.py) exercises numerical questions only.
 
-This is a research prototype. It is intended for local use. There is no public authentication layer. Direct MOEX ISS and SEC requests depend on network availability and SEC contact configuration. All documents and weights remain with their original publishers. Confirm applicable data terms before redistribution. No investment advice.
+This is a research prototype. It is intended for local use. The standalone developer server has no authentication. Compose uses HTTPS, three roles, optional OIDC bearer validation and an authenticated operations gateway. See [operations and recovery](docs/ru.md#эксплуатация) before starting. Direct MOEX ISS and SEC requests depend on network availability and SEC contact configuration. All documents and weights remain with their original publishers. Confirm applicable data terms before redistribution. No investment advice.

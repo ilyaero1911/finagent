@@ -10,7 +10,22 @@ import httpx
 import numpy as np
 
 port = int(os.getenv("API_PORT", "8765"))
-url = f"http://127.0.0.1:{port}/api/ask"
+options = {}
+protocol = "http"
+if os.getenv("API_PORT"):
+    import ssl
+
+    protocol = "https"
+    env = dict(
+        line.split("=", 1)
+        for line in Path(".env").read_text().splitlines()
+        if "=" in line
+    )
+    options = dict(
+        verify=ssl.create_default_context(cafile=".runtime/tls/ca.crt"),
+        auth=("analyst", env["ANALYST_PASSWORD"]),
+    )
+url = f"{protocol}://127.0.0.1:{port}/api/ask"
 
 
 def one(i):
@@ -36,7 +51,10 @@ def one(i):
     return ok, (perf_counter() - t) * 1000
 
 
-with httpx.Client(timeout=12, trust_env=False) as client, ThreadPoolExecutor(8) as pool:
+with (
+    httpx.Client(timeout=12, trust_env=False, **options) as client,
+    ThreadPoolExecutor(8) as pool,
+):
     if not one(0)[0]:
         raise RuntimeError(f"Start API on port {port}")
     start = perf_counter()
@@ -56,6 +74,6 @@ with httpx.Client(timeout=12, trust_env=False) as client, ThreadPoolExecutor(8) 
         ),
     )
     print(report)
-    Path(
-        "reports/load.json" if port == 8765 else "reports/load-compose.json"
-    ).write_text(json.dumps(report, indent=2))
+    Path("reports/load.json" if port == 8765 else "reports/load-tls.json").write_text(
+        json.dumps(report, indent=2)
+    )

@@ -20,7 +20,8 @@ def objects():
         os.environ["MINIO_ENDPOINT"],
         access_key="finagent",
         secret_key=os.environ["MINIO_PASSWORD"],
-        secure=False,
+        secure=True,
+        cert_check=True,
     )
 
 
@@ -30,6 +31,7 @@ def vector_store():
         api_key=os.environ["QDRANT_KEY"],
         timeout=30,
         prefer_grpc=False,
+        verify="/ca.crt",
     )
 
 

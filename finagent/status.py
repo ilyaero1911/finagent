@@ -45,3 +45,35 @@ def sources():
         for key in sorted(ALLOWED)
         if (p := LIVE / f"status-{key}.json").exists()
     }
+
+
+def feed_health():
+    """Report transport success separately from the age of the financial period."""
+    from datetime import datetime, timezone
+
+    state = sources()
+    result = {}
+    for provider, keys in {
+        "moex": ["X5", "YDEX"],
+        "sec": ["AAPL", "MSFT"],
+        "cbr": ["news"],
+    }.items():
+        ok = True
+        for key in keys:
+            record = state.get(key, {})
+            try:
+                age = (
+                    datetime.now(timezone.utc)
+                    - datetime.fromisoformat(record["checked"])
+                ).total_seconds()
+                valid = (
+                    0 <= age <= 96 * 3600
+                    and not record.get("error")
+                    and record.get("mode")
+                    in ("delayed", "previous_close", "filing", "feed")
+                )
+            except (ValueError, TypeError, KeyError):
+                valid = False
+            ok = ok and valid
+        result[provider] = ok
+    return result

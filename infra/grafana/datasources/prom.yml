@@ -3,6 +3,10 @@ datasources:
   - name: Prometheus
     uid: prom
     type: prometheus
-    url: http://prometheus:9090
+    url: https://prometheus:9090
     access: proxy
     isDefault: true
+    jsonData:
+      tlsAuthWithCACert: true
+    secureJsonData:
+      tlsCACert: $FINAGENT_CA

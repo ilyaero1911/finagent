@@ -24,8 +24,21 @@ with p.open("a") as f:
         "INTERNAL_TOKEN",
         "REDIS_PASSWORD",
         "QDRANT_KEY",
+        "VIEWER_PASSWORD",
+        "ANALYST_PASSWORD",
+        "ADMIN_PASSWORD",
+        "READER_PASSWORD",
+        "WRITER_PASSWORD",
+        "QDRANT_READ_KEY",
+        "SCRAPE_PASSWORD",
     ]:
         if name not in known:
             f.write(f"{name}={secrets.token_hex(24)}\n")
 for name in [".cache/live", ".cache/pdf", ".cache/models"]:
     Path(name).mkdir(parents=True, exist_ok=True)
+import subprocess
+import sys
+
+subprocess.run([sys.executable, "scripts/tls.py"], check=True)
+env = dict(line.split("=", 1) for line in p.read_text().splitlines() if "=" in line)
+Path(".runtime/scrape-password").write_text(env["SCRAPE_PASSWORD"])

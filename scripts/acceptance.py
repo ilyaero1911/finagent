@@ -19,12 +19,33 @@ env = dict(
 api = int(env.get("API_PORT", 8765))
 session = requests.Session()
 session.trust_env = False
+session.verify = ".runtime/tls/ca.crt"
+url = f"https://127.0.0.1:{api}"
+check(session.get(url + "/api/data", timeout=8).status_code == 401, "anonymous denied")
+check(
+    session.post(
+        url + "/api/ask", auth=("viewer", env["VIEWER_PASSWORD"]), timeout=8
+    ).status_code
+    == 403,
+    "viewer write denied",
+)
+check(
+    session.get(
+        url + "/metrics", auth=("analyst", env["ANALYST_PASSWORD"]), timeout=8
+    ).status_code
+    == 403,
+    "analyst metrics denied",
+)
 
 
 def call(port, path, **kwargs):
+    if port in (5055, 9090):
+        kwargs["auth"] = ("admin", env["ADMIN_PASSWORD"])
+    if port == api:
+        kwargs["auth"] = ("analyst", env["ANALYST_PASSWORD"])
     r = session.request(
         "POST" if "json" in kwargs else "GET",
-        f"http://127.0.0.1:{port}" + path,
+        f"https://127.0.0.1:{port}" + path,
         timeout=90,
         allow_redirects=False,
         **kwargs,
@@ -107,6 +128,15 @@ check(
         3000, "/api/dashboards/uid/finagent", auth=("admin", env["GRAFANA_PASSWORD"])
     ).json()["dashboard"]["panels"],
     "Grafana dashboard",
+)
+check(
+    call(
+        3000,
+        "/api/datasources/uid/prom/health",
+        auth=("admin", env["GRAFANA_PASSWORD"]),
+    ).json()["status"]
+    == "OK",
+    "Grafana to Prometheus",
 )
 for k, x in call(api, "/api/sources").json().items():
     print(k, x["mode"], x.get("error", ""), x.get("asof", ""))

@@ -138,7 +138,11 @@ def daily(t):
             "marketdata.columns": "SECID,BOARDID,LAST,SYSTIME,UPDATETIME",
             "securities.columns": "SECID,BOARDID,PREVPRICE,PREVDATE",
         },
-        timeout=(5, 8),
+        timeout=(7, 12),
+        proxies={"https": os.environ["MOEX_HTTPS_PROXY"]}
+        if os.getenv("MOEX_HTTPS_PROXY")
+        else None,
+        allow_redirects=False,
     )
     r.raise_for_status()
     return extract_moex(t, r.json())

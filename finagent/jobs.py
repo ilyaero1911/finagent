@@ -20,7 +20,7 @@ def track():
     base = os.environ["TRACKING_URL"] + "/api/2.0/mlflow/"
 
     def post(endpoint, body):
-        r = requests.post(base + endpoint, json=body, timeout=12)
+        r = requests.post(base + endpoint, json=body, timeout=12, verify="/ca.crt")
         r.raise_for_status()
         return r.json()
 

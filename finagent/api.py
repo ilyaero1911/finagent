@@ -6,13 +6,19 @@ import redis
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Gauge,
+    Histogram,
+    generate_latest,
+)
 from pydantic import BaseModel, Field
 
 from .agents import ask
 from .finance import labels, read, risk, rows, summary
 from .sources import ALLOWED, update
-from .status import probes, sources
+from .status import feed_health, probes, sources
 
 cache = (
     redis.Redis.from_url(
@@ -22,6 +28,10 @@ cache = (
     else None
 )
 app = FastAPI(title="FinAgent", version="1.0")
+if os.getenv("ACCESS_CONTROL") == "required":
+    from .access import authorize
+
+    app.middleware("http")(authorize)
 count = Counter("finagent_questions", "Research requests", ["outcome"])
 latency = Histogram("finagent_seconds", "Research duration")
 
@@ -84,6 +94,21 @@ def states():
     return sources()
 
 
+feed_up = Gauge(
+    "finagent_feed_up",
+    "Last scheduled or manual transport check within 96 h",
+    ["provider"],
+)
+
+
+@app.get("/api/feeds/ready")
+def feeds():
+    result = feed_health()
+    if not all(result.values()):
+        raise HTTPException(503, result)
+    return result
+
+
 @app.get("/api/ready")
 def ready():
     checks = (
@@ -128,8 +153,15 @@ def live(key: str):
     return dict(value, cache_hit=False)
 
 
+@app.get("/api/admin", include_in_schema=False)
+def admin():
+    return Response(status_code=204)
+
+
 @app.get("/metrics")
 def metrics():
+    for key, value in feed_health().items():
+        feed_up.labels(key).set(int(value))
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
