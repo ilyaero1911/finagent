@@ -1,3 +1,4 @@
+import { watchSize } from "./responsive";
 import { useEffect, useRef } from "react";
 import { init, use, graphic } from "echarts/core";
 import { BarChart, LineChart } from "echarts/charts";
@@ -25,8 +26,8 @@ export function Chart({
     const ink = styles.color;
     const muted = styles.getPropertyValue("--tblr-secondary-color");
     const border = styles.getPropertyValue("--tblr-border-color");
-    const blue = theme === "dark" ? "#4299e1" : "#206bc4";
-    const color = theme === "dark" ? "#2fbf9e" : "#0ca678";
+    const blue = theme === "dark" ? "#a994ff" : "#7154ed";
+    const color = theme === "dark" ? "#a994ff" : "#7154ed";
     const fmt = (n: number) =>
       n?.toLocaleString("ru-RU", { maximumFractionDigits: 3 });
     chart.setOption({
@@ -63,8 +64,8 @@ export function Chart({
               lineStyle: { width: 2.4, color },
               areaStyle: {
                 color: new graphic.LinearGradient(0, 0, 0, 1, [
-                  { offset: 0, color: "rgba(12,166,120,0.04)" },
-                  { offset: 1, color: "rgba(12,166,120,0.35)" },
+                  { offset: 0, color: "rgba(111,81,238,0.04)" },
+                  { offset: 1, color: "rgba(111,81,238,0.35)" },
                 ]),
               },
             }
@@ -83,18 +84,13 @@ export function Chart({
                 itemStyle: {
                   color: value < 0 ? "#d63939" : blue,
                   opacity: i === values.length - 1 ? 1 : 0.62,
-                  borderRadius: [4, 4, 0, 0],
+                  borderRadius: [8, 8, 3, 3],
                 },
               })),
             },
       ],
     });
-    const observer = new ResizeObserver(() => chart.resize());
-    observer.observe(ref.current);
-    return () => {
-      observer.disconnect();
-      chart.dispose();
-    };
+    return watchSize(chart);
   }, [ticks.join(","), values.join(","), theme, line, unit]);
   return (
     <div

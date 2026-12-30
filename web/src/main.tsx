@@ -3,34 +3,46 @@ import { createRoot } from "react-dom/client";
 import {
   Activity,
   ArrowUpRight,
-  BookOpen,
+  CalendarDays,
+  ChartColumnIncreasing,
   ChartNoAxesCombined,
-  ChevronRight,
+  ChartPie,
+  Check,
+  ChevronDown,
   Download,
+  Droplets,
   FileText,
   FlaskConical,
-  Layers3,
-  MessagesSquare,
-  PanelsTopLeft,
-  Send,
-  ShieldCheck,
-  Waypoints,
+  LayoutGrid,
+  Menu,
+  Moon,
+  Newspaper,
+  Percent,
+  Printer,
+  RefreshCw,
   Scale,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Wallet,
+  X,
 } from "lucide-react";
 import "@tabler/core/dist/css/tabler.min.css";
 import "@fontsource-variable/inter";
 import { Chart } from "./Chart";
 import {
-  Sun,
-  Moon,
-  Menu,
-  Printer,
-  BarChart3,
-  TrendingUp,
-  Wallet,
-  Percent,
-  Coins,
-} from "lucide-react";
+  Assistant,
+  Delta,
+  fmt,
+  Logo,
+  Modal,
+  names,
+  pct,
+  sector,
+  Segments,
+} from "./ui";
+import Market from "./Market";
 import "./style.css";
 type Row = {
   ticker: string;
@@ -60,55 +72,40 @@ type Data = {
   health: any;
 };
 let D: Data;
-const fmt = (x: number, n = 2) =>
-  x == null || !Number.isFinite(x)
-    ? "—"
-    : x.toLocaleString("ru-RU", { maximumFractionDigits: n });
-const pct = (x: number) => fmt(x * 100, 1) + "%";
 const unit = (r: Row, k: string) =>
   ["growth", "autonomy", "margin"].includes(k)
     ? "%"
     : k === "liquidity"
       ? "×"
       : "млн " + r.currency;
+
 const title = [
   "Обзор",
   "AI-аналитик",
   "Сравнение",
-  "Рыночный риск",
-  "Источники",
-  "Эксперименты",
+  "Риски",
+  "Рынок",
+  "Лаборатория",
 ];
 const icons = [
-  PanelsTopLeft,
-  MessagesSquare,
+  LayoutGrid,
+  Sparkles,
   Scale,
+  ShieldCheck,
   Activity,
-  BookOpen,
   FlaskConical,
 ];
-const names: Record<string, string> = {
-  X5: "X5 Group",
-  MGNT: "Магнит",
-  AFLT: "Аэрофлот",
-  PIKK: "ПИК",
-  CHMF: "Северсталь",
-  PHOR: "ФосАгро",
-  NLMK: "НЛМК",
-  ROSN: "Роснефть",
-  TATN: "Татнефть",
-  LKOH: "Лукойл",
-  SMLT: "Самолёт",
-  MOEX: "Мосбиржа",
-  GAZP: "Газпром",
-  YDEX: "Яндекс",
-  MTSS: "МТС",
-};
 function Evidence({ items }: { items: Source[] }) {
   return (
     <>
       {items?.map((e, i) => (
-        <a key={i} href={e.url} target="_blank" rel="noreferrer">
+        <a
+          className="reference"
+          key={i}
+          href={e.url}
+          target="_blank"
+          rel="noreferrer"
+        >
           {e.field} · {e.year} · {e.location} <ArrowUpRight size={13} />
         </a>
       ))}
@@ -125,7 +122,7 @@ function Spark({ values }: { values: number[] }) {
   return (
     <svg width="125" height="36" viewBox="0 0 125 36">
       <polyline
-        stroke="#62dcca"
+        stroke="var(--accent)"
         strokeWidth="1.6"
         fill="none"
         points={values
@@ -197,7 +194,15 @@ function statusText(x: any) {
     .filter(Boolean)
     .join(" · ");
 }
-function Board() {
+function Board({
+  ticker,
+  pick,
+}: {
+  ticker: string;
+  pick: (t: string) => void;
+}) {
+  const [mode, change] = useState("tiles");
+  const [search, find] = useState("");
   const [board, set] = useState<any>(),
     [failed, fail] = useState(false);
   React.useEffect(() => {
@@ -223,9 +228,31 @@ function Board() {
       clearInterval(watch);
     };
   }, []);
+  const filtered =
+    board?.items.filter((x: any) =>
+      (x.ticker + " " + (names[x.ticker] || ""))
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+    ) ?? [];
+  const matches = [
+    ...filtered.filter((x: any) => x.ticker === ticker),
+    ...filtered.filter((x: any) => x.ticker !== ticker),
+  ];
   return (
-    <article className="card card-body mb-3">
-      <h3 className="card-title">Мосбиржа · акции</h3>
+    <article className="card quotes">
+      <div className="between">
+        <h2>Акции Мосбиржи</h2>
+        <label className="searchbox">
+          <Search size={17} />
+          <input
+            type="search"
+            aria-label="Найти бумагу"
+            placeholder="Найти бумагу"
+            value={search}
+            onChange={(e) => find(e.target.value)}
+          />
+        </label>
+      </div>
       <p>
         <a
           href="https://investfunds.ru/stocks/"
@@ -244,51 +271,106 @@ function Board() {
         </p>
       )}
       {failed && <p role="alert">Соединение с таблицей прервано</p>}
+      {!board && !failed && <p role="status">Подключение к котировкам…</p>}
       {board && (
         <>
-          <div className="table-responsive" style={{ maxHeight: 360 }}>
-            <table className="table table-vcenter">
-              <thead>
-                <tr>
-                  <th>Тикер</th>
-                  <th>Цена, ₽</th>
-                  <th>Дата и время</th>
-                  <th>Источник</th>
-                  <th>Давность</th>
-                </tr>
-              </thead>
-              <tbody>
-                {board.items.map((x: any) => (
-                  <tr key={x.ticker}>
-                    <td>
-                      <b>{x.ticker}</b>
-                    </td>
-                    <td>{fmt(x.last, 4)}</td>
-                    <td>{x.asof.slice(0, 19).replace("T", " ")}</td>
-                    <td>{x.source}</td>
-                    <td>
-                      <span
-                        className={
-                          x.mode === "stream"
-                            ? "badge bg-green-lt"
-                            : x.mode === "stale"
-                              ? "badge bg-orange-lt"
-                              : "badge bg-blue-lt"
-                        }
+          <Segments
+            label="Вид котировок"
+            value={mode}
+            change={change}
+            items={[
+              ["tiles", "Карточки"],
+              ["table", "Таблица"],
+            ]}
+          />
+          {!matches.length ? (
+            <p>Нет доступных котировок по выбранному запросу.</p>
+          ) : mode === "tiles" ? (
+            <div className="asset-board">
+              {matches.map((x: any) => (
+                <section className="fact" key={x.ticker}>
+                  <div className="between">
+                    <b>{x.ticker}</b>
+                    <span
+                      className={
+                        "delta " +
+                        (x.mode === "stream"
+                          ? "gain"
+                          : x.mode === "stale"
+                            ? "loss"
+                            : "flat")
+                      }
+                    >
+                      {x.mode === "stream"
+                        ? x.age_seconds + " с"
+                        : modes[x.mode] || x.mode}
+                    </span>
+                  </div>
+                  <div className="between">
+                    <strong>{fmt(x.last, 4)} ₽</strong>
+                    {D.rows.some((y) => y.ticker === x.ticker) && (
+                      <button
+                        aria-label={"Обзор " + x.ticker}
+                        className="iconbtn outline"
+                        onClick={() => pick(x.ticker)}
                       >
-                        {x.mode === "stale" ? "Устарела · " : ""}
-                        {x.mode === "stream"
-                          ? x.age_seconds + " с"
-                          : x.age_minutes == null
-                            ? "без времени"
-                            : x.age_minutes + " мин"}
-                      </span>
-                    </td>
+                        <ArrowUpRight size={17} />
+                      </button>
+                    )}
+                  </div>
+                  <small>
+                    {x.asof.slice(0, 19).replace("T", " ")} · МСК
+                    <br />
+                    {x.source}
+                  </small>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="table-responsive" style={{ maxHeight: 510 }}>
+              <table className="table table-vcenter">
+                <thead>
+                  <tr>
+                    <th>Тикер</th>
+                    <th>Цена, ₽</th>
+                    <th>Дата и время</th>
+                    <th>Источник</th>
+                    <th>Давность</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {matches.map((x: any) => (
+                    <tr key={x.ticker}>
+                      <td>
+                        <b>{x.ticker}</b>
+                      </td>
+                      <td>{fmt(x.last, 4)}</td>
+                      <td>{x.asof.slice(0, 19).replace("T", " ")}</td>
+                      <td>{x.source}</td>
+                      <td>
+                        <span
+                          className={
+                            x.mode === "stream"
+                              ? "badge bg-green-lt"
+                              : x.mode === "stale"
+                                ? "badge bg-orange-lt"
+                                : "badge bg-blue-lt"
+                          }
+                        >
+                          {x.mode === "stale" ? "Устарела · " : ""}
+                          {x.mode === "stream"
+                            ? x.age_seconds + " с"
+                            : x.age_minutes == null
+                              ? "без времени"
+                              : x.age_minutes + " мин"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           {board.missing.length > 0 && (
             <div className="small text-secondary mt-2">
               Нет в таблице поставщика: {board.missing.join(", ")}
@@ -299,19 +381,318 @@ function Board() {
     </article>
   );
 }
+function Financial({
+  r,
+  plot,
+  detail,
+}: {
+  r: Row;
+  plot: (k: string) => React.ReactNode;
+  detail: (k: string) => void;
+}) {
+  const [active, choose] = useState("revenue");
+  return (
+    <article className="card">
+      <div className="between">
+        <h2>Финансовая динамика</h2>
+        <button
+          className="iconbtn outline"
+          aria-label="Источники показателя"
+          onClick={() => detail(active)}
+        >
+          <ArrowUpRight size={17} />
+        </button>
+      </div>
+      <div className="between">
+        <Segments
+          label="Показатель"
+          items={[
+            ["revenue", "Выручка"],
+            ["profit", "Прибыль"],
+            ["assets", "Активы"],
+          ]}
+          value={active}
+          change={choose}
+        />
+        <small>{unit(r, active)}</small>
+      </div>
+      {plot(active)}
+    </article>
+  );
+}
+function Balance({
+  r,
+  detail,
+  financial,
+  history,
+}: {
+  r: Row;
+  detail: (k: string) => void;
+  financial: React.ReactNode;
+  history: Row[];
+}) {
+  const [page, go] = useState("capital"),
+    v = r.values;
+  return (
+    <article className="card balance">
+      <div className="between">
+        <h2>
+          <ChartPie size={20} />
+          Финансы
+        </h2>
+        <Segments
+          label="Анализ отчётности"
+          value={page}
+          change={go}
+          items={[
+            ["capital", "Баланс"],
+            ["years", "По годам"],
+            ["table", "Таблица"],
+          ]}
+        />
+      </div>
+      {page === "capital" ? (
+        <>
+          <div className="balance-sum">
+            Активы <strong>{fmt(v.assets / 1000)} млрд ₽</strong>
+          </div>
+          {v.autonomy >= 0 && v.autonomy <= 100 && (
+            <div
+              className="ratio"
+              role="img"
+              aria-label={"Доля капитала " + fmt(v.autonomy) + "%"}
+            >
+              <span style={{ width: v.autonomy + "%" }} />
+            </div>
+          )}
+          <div className="between allocation">
+            <button onClick={() => detail("autonomy")}>
+              <i />
+              Капитал <b>{fmt(v.autonomy)}%</b>
+            </button>
+            <button onClick={() => detail("assets")}>
+              <i />
+              Обязательства <b>{fmt(100 - v.autonomy)}%</b>
+            </button>
+          </div>
+        </>
+      ) : page === "years" ? (
+        financial
+      ) : (
+        <Table
+          rows={history}
+          cols={[
+            "assets",
+            "equity",
+            "net",
+            "autonomy",
+            "revenue",
+            "profit",
+            "margin",
+            "liquidity",
+          ]}
+        />
+      )}
+      <details>
+        <summary>Как читать отчётность</summary>
+        <p>
+          {v.liquidity < 1 &&
+            "Оборотных активов меньше, чем краткосрочных обязательств. Учтите скорость оборота. "}
+          {r.inn
+            ? "Прибыль юрлица может включать дивиденды дочерних обществ. ИНН " +
+              r.inn +
+              "."
+            : "В показатели группы входят дочерние общества. Для отдельного юрлица выберите РСБУ."}
+        </p>
+        <p>
+          Чистый долг равен сумме краткосрочных и долгосрочных займов за вычетом
+          денежных средств. Аренда и краткосрочные вложения исключены.
+        </p>
+      </details>
+    </article>
+  );
+}
+function Compare({
+  r,
+  jump,
+  busy,
+}: {
+  r: Row;
+  jump: (x: Row) => void;
+  busy: boolean;
+}) {
+  const [peer, P] = useState("margin"),
+    [mode, change] = useState("bars"),
+    [scope, set] = useState("all");
+  const rows = D.rows
+    .filter(
+      (x) => x.year === r.year && (scope === "all" || scope === x.standard),
+    )
+    .sort(
+      (a, b) => (b.values[peer] ?? -Infinity) - (a.values[peer] ?? -Infinity),
+    );
+  const max = Math.max(1, ...rows.map((x) => Math.abs(x.values[peer] ?? 0)));
+  return (
+    <article className="card">
+      <div className="between">
+        <h2>Сравнение за {r.year} год</h2>
+        <Segments
+          label="Вид сравнения"
+          value={mode}
+          change={change}
+          items={[
+            ["bars", "График"],
+            ["table", "Таблица"],
+          ]}
+        />
+      </div>
+      <div className="between">
+        <Segments
+          label="Критерий сравнения"
+          value={peer}
+          change={P}
+          items={[
+            ["margin", "Маржа"],
+            ["autonomy", "Капитал"],
+            ["liquidity", "Ликвидность"],
+            ["growth", "Рост выручки"],
+          ]}
+        />
+        <Segments
+          label="Отчётность для сравнения"
+          value={scope}
+          change={set}
+          items={[
+            ["all", "Все"],
+            ["МСФО", "МСФО"],
+            ["РСБУ", "РСБУ"],
+          ]}
+        />
+      </div>
+      <p>
+        {D.labels[peer]} · Сверяйте отрасль и состав группы перед сравнением.
+      </p>
+      {rows.length === 0 ? (
+        <p>Нет отчётности по выбранному стандарту за этот год.</p>
+      ) : mode === "table" ? (
+        <Table rows={rows} cols={[peer, "revenue", "profit"]} />
+      ) : (
+        <div className="bars">
+          {rows.map((x) => (
+            <button
+              disabled={busy}
+              className={x === r ? "selected" : ""}
+              key={x.ticker + x.standard}
+              onClick={() => jump(x)}
+            >
+              <Logo ticker={x.ticker} />
+              <b>{names[x.ticker]}</b>
+              <small>{x.standard}</small>
+              <span className="rail">
+                <span
+                  style={{
+                    width: (Math.abs(x.values[peer] ?? 0) * 100) / max + "%",
+                    background: x.values[peer] < 0 ? "var(--red)" : undefined,
+                  }}
+                />
+              </span>
+              <b>
+                {x.values[peer] == null
+                  ? "—"
+                  : fmt(x.values[peer]) + " " + unit(x, peer)}
+              </b>
+            </button>
+          ))}
+        </div>
+      )}
+    </article>
+  );
+}
+function Risks({
+  filter,
+  change,
+}: {
+  filter: string;
+  change: (s: string) => void;
+}) {
+  const scores = D.risk.scores.filter((x: any) =>
+    x.ticker.includes(filter.trim().toUpperCase()),
+  );
+  return (
+    <article className="card">
+      <div className="between">
+        <h2>Риск падения на 5% за 5 сессий</h2>
+        <label className="searchbox">
+          <Search size={18} />
+          <input
+            aria-label="Поиск по тикеру"
+            placeholder="Поиск по тикеру"
+            value={filter}
+            onChange={(e) => change(e.target.value)}
+          />
+          {filter && (
+            <button aria-label="Сбросить" onClick={() => change("")}>
+              <X size={17} />
+            </button>
+          )}
+        </label>
+      </div>
+      <p>
+        Исторический срез TQBR. Оценка CatBoost не калибрована. График отражает
+        просадку от максимума за 20 сессий. Нажмите на карточку, чтобы увидеть
+        вклад факторов SHAP в логитах.
+      </p>
+      <div className="tiles risk-grid">
+        {scores.map((x: any) => (
+          <details className="fact" key={x.ticker}>
+            <summary>
+              <span className="between">
+                <b>{x.ticker}</b>
+                <small>
+                  {x.day}
+                  {x.anomaly ? " · аномалия" : ""}
+                </small>
+              </span>
+              <span className="between">
+                <strong>{pct(x.score)}</strong>
+                <Spark values={x.trend} />
+              </span>
+              <span className="linklike">
+                Факторы <ChevronDown size={14} />
+              </span>
+            </summary>
+            {Object.entries(x.drivers).map(([k, value]) => (
+              <div className="between" key={k}>
+                <span>{k}</span>
+                <b>{String(value)}</b>
+              </div>
+            ))}
+          </details>
+        ))}
+        {!scores.length && <p>Бумага не найдена</p>}
+      </div>
+      <a
+        href={
+          "https://github.com/vitalio1895/moex-candles/tree/" + D.risk.revision
+        }
+      >
+        Архив котировок ↗
+      </a>
+    </article>
+  );
+}
 function App() {
   const [tab, T] = useState(0),
     [idx, I] = useState(0),
     [metric, M] = useState("revenue"),
-    [query, Q] = useState("Сравни выручку X5 по МСФО и РСБУ за 2025 год"),
+    [query, Q] = useState(""),
     [result, R] = useState<any>(),
     [busy, B] = useState(false),
     [live, L] = useState(""),
     [link, setLink] = useState(""),
     [services, setServices] = useState<Record<string, boolean>>({}),
     [feeds, setFeeds] = useState<Record<string, any>>({}),
-    [filter, F] = useState(""),
-    [peer, P] = useState("margin");
+    [filter, F] = useState("");
   const r = D.rows[idx],
     v = r.values,
     ticker = r.ticker;
@@ -323,11 +704,13 @@ function App() {
     .sort((a, b) => a.year - b.year);
   const previous = history.find((x) => x.year === r.year - 1);
   const firms = Array.from(new Set(D.rows.map((x) => x.ticker)));
-  const [theme, setTheme] = useState(localStorage.getItem("theme") || "dark");
+  const [theme, setTheme] = useState(
+    localStorage.getItem("finagent-theme") || "light",
+  );
   const [open, setOpen] = useState(false);
   React.useLayoutEffect(() => {
     document.documentElement.setAttribute("data-bs-theme", theme);
-    localStorage.setItem("theme", theme);
+    localStorage.setItem("finagent-theme", theme);
   }, [theme]);
   const nav = (i: number) => {
     T(i);
@@ -336,6 +719,7 @@ function App() {
   };
   const select = (i: number) => {
     I(i);
+    F("");
     M("revenue");
     R(null);
     L("");
@@ -347,7 +731,7 @@ function App() {
     Q(q);
     B(true);
     R(null);
-    T(1);
+    nav(1);
     try {
       const res = await fetch("/api/ask", {
         method: "POST",
@@ -436,228 +820,409 @@ function App() {
   }
   const cards = ["revenue", "profit", "margin", "liquidity"];
 
+  const [popup, show] = useState(""),
+    [search, find] = useState(""),
+    [source, setSource] = useState("quotes"),
+    [lab, setLab] = useState("risk");
+  const [yearMenu, toggleYear] = useState(false),
+    [exportMenu, toggleExport] = useState(false);
+  const standards = [
+    ...new Set(
+      D.rows.filter((x) => x.ticker === ticker).map((x) => x.standard),
+    ),
+  ];
+  const years = D.rows
+    .filter((x) => x.ticker === ticker && x.standard === r.standard)
+    .sort((a, b) => b.year - a.year);
+  const company = names[ticker] || r.name;
+  const suggestions: [string, string][] = [
+    ["Обзор компании", "Обзор " + ticker + " за " + r.year + " год"],
+    v.net != null
+      ? [
+          "Чистый долг",
+          "Какой чистый долг у " + ticker + " за " + r.year + " год?",
+        ]
+      : [
+          "Ликвидность",
+          "Текущая ликвидность " + ticker + " за " + r.year + " год",
+        ],
+    D.rows.filter((x) => x.ticker === ticker && x.year === r.year).length > 1
+      ? [
+          "МСФО и РСБУ",
+          "Сравни выручку " + ticker + " по МСФО и РСБУ за " + r.year,
+        ]
+      : [
+          "Чистая маржа",
+          "Какая чистая маржа у " + ticker + " за " + r.year + " год?",
+        ],
+  ];
+  const pick = () => {
+    find("");
+    show("pick");
+    setOpen(false);
+  };
+  const goToMarket = () => {
+    setSource("quotes");
+    nav(4);
+  };
+  const detail = (k: string) => {
+    M(k);
+    show("metric");
+  };
+  const matching = firms.filter((t) =>
+    (t + " " + names[t] + " " + sector(t))
+      .toLowerCase()
+      .replaceAll("ё", "е")
+      .includes(search.trim().toLowerCase().replaceAll("ё", "е")),
+  );
+  function toFirm(t: string) {
+    if (busy) return;
+    if (t !== ticker) select(D.rows.findIndex((x) => x.ticker === t));
+    nav(0);
+    show("");
+  }
+  function closeMenus() {
+    toggleYear(false);
+    toggleExport(false);
+    setOpen(false);
+  }
+  React.useEffect(() => {
+    function handle(e: KeyboardEvent) {
+      if (e.key === "Escape") closeMenus();
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.code === "KeyK" &&
+        !busy &&
+        !popup &&
+        !document.querySelector("dialog[open]")
+      ) {
+        e.preventDefault();
+        closeMenus();
+        pick();
+      }
+    }
+    function close(e: Event) {
+      if (!(e.target as Element).closest(".menu-holder,.mobile-nav,.hamburger"))
+        closeMenus();
+    }
+    document.addEventListener("keydown", handle);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("focusin", close);
+    return () => {
+      document.removeEventListener("keydown", handle);
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("focusin", close);
+    };
+  }, [busy, popup]);
+  function navButton(i: number) {
+    const Icon = icons[i];
+    return (
+      <button
+        key={i}
+        aria-current={tab === i ? "page" : undefined}
+        onClick={() => {
+          if (i === 3) F("");
+          if (i === 4) setSource("quotes");
+          nav(i);
+        }}
+      >
+        <Icon size={18} />
+        {title[i]}
+      </button>
+    );
+  }
+  function plot(k: string) {
+    const rows = history.filter((x) => x.values[k] != null);
+    return (
+      <Chart
+        theme={theme}
+        ticks={rows.map((x) => String(x.year))}
+        values={rows.map((x) => x.values[k])}
+        unit={unit(r, k)}
+      />
+    );
+  }
+  const financial = <Financial r={r} plot={plot} detail={detail} />;
   return (
     <>
-      <aside className="navbar navbar-vertical navbar-expand-lg d-print-none">
-        <div className="container-fluid">
-          <button
-            className="navbar-toggler"
-            aria-label="Меню"
-            onClick={() => setOpen(!open)}
-          >
-            <Menu />
+      <header className="top">
+        <div className="shell">
+          <button className="brand" onClick={() => nav(0)}>
+            <img width={36} height={36} src="/mark.svg" alt="" />
+            FinAgent
           </button>
-          <div className="navbar-brand">
-            <span className="d-flex align-items-center gap-2">
-              <span className="avatar bg-blue text-white">
-                <Waypoints size={24} />
-              </span>{" "}
-              FinAgent
-            </span>
+          <nav aria-label="Разделы">{[0, 2, 3, 4, 5].map(navButton)}</nav>
+          <div className="tools">
+            <button
+              className="searchbutton"
+              aria-label="Поиск компании"
+              title="Поиск компании"
+              onClick={pick}
+              disabled={busy}
+            >
+              <Search size={19} />
+              <span>⌘ K</span>
+            </button>
+            <button
+              className="iconbtn"
+              aria-label="Сменить тему"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            >
+              {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+            </button>
+            <button
+              className="btn primary"
+              aria-label="AI-аналитик"
+              onClick={() => nav(1)}
+              aria-current={tab === 1 ? "page" : undefined}
+            >
+              <Sparkles size={17} />
+              <span>AI-аналитик</span>
+            </button>
+            <button
+              className="iconbtn hamburger"
+              aria-label="Меню"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? <X size={21} /> : <Menu size={21} />}
+            </button>
           </div>
-          <div className={"collapse navbar-collapse " + (open ? "show" : "")}>
-            <ul className="navbar-nav">
-              <li className="subheader px-3 pt-3 pb-2">Рабочее пространство</li>
-              {title.map((n, i) => {
-                const Icon = icons[i];
-                return (
-                  <li
-                    key={i}
-                    className={"nav-item " + (i === tab ? "active" : "")}
-                  >
-                    <button className="nav-link" onClick={() => nav(i)}>
-                      <span className="nav-link-icon">
-                        <Icon size={19} />
-                      </span>
-                      {n}
+          {open && (
+            <div className="mobile-nav">
+              {[0, 2, 3, 4, 5, 1].map(navButton)}
+            </div>
+          )}
+        </div>
+      </header>
+      <main className="shell">
+        <div className="context between">
+          <div className="firm-group">
+            <button
+              className="firm"
+              aria-label={"Выбрать компанию, " + company}
+              disabled={busy}
+              onClick={pick}
+            >
+              <Logo ticker={ticker} />
+              <span className="firm-label">
+                <span className="firm-name">
+                  {company} <ChevronDown size={20} />
+                </span>
+                <span className="secondary">
+                  {ticker} <i /> MOEX <i /> {sector(ticker)}
+                </span>
+              </span>
+            </button>
+          </div>
+          <div className="context-actions">
+            {standards.length > 1 ? (
+              <Segments
+                disabled={busy}
+                label="Стандарт отчётности"
+                value={r.standard}
+                items={standards.map((s) => [s, s])}
+                change={(s) => {
+                  const valid = D.rows.filter(
+                    (x) => x.ticker === ticker && x.standard === s,
+                  );
+                  select(
+                    D.rows.indexOf(
+                      valid.find((x) => x.year === r.year) ?? valid[0],
+                    ),
+                  );
+                }}
+              />
+            ) : (
+              <span className="single-standard">{r.standard}</span>
+            )}
+            <div className="menu-holder">
+              <button
+                className="btn"
+                aria-label={"Год отчётности, " + r.year}
+                disabled={busy}
+                aria-expanded={yearMenu}
+                onClick={() => {
+                  toggleYear(!yearMenu);
+                  toggleExport(false);
+                }}
+              >
+                <CalendarDays size={17} />
+                {r.year}
+                <ChevronDown size={15} />
+              </button>
+              {yearMenu && (
+                <div className="floating">
+                  {years.map((x) => (
+                    <button
+                      key={x.year}
+                      aria-pressed={x.year === r.year}
+                      onClick={() => {
+                        select(D.rows.indexOf(x));
+                        toggleYear(false);
+                      }}
+                    >
+                      {x.year}
+                      {r.year === x.year && <Check size={16} />}
                     </button>
-                  </li>
-                );
-              })}
-              <li className="subheader px-3 pt-4 pb-2">Эмитенты</li>
-              {firms.map((t) => (
-                <li className="nav-item" key={t}>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="menu-holder">
+              <button
+                className="btn export"
+                aria-label="Экспорт"
+                aria-expanded={exportMenu}
+                onClick={() => {
+                  toggleExport(!exportMenu);
+                  toggleYear(false);
+                }}
+              >
+                <Download size={17} />
+                <span>Экспорт</span>
+                <ChevronDown size={15} />
+              </button>
+              {exportMenu && (
+                <div className="floating">
                   <button
-                    className={
-                      "nav-link " + (ticker === t ? "text-primary fw-bold" : "")
-                    }
-                    disabled={busy}
                     onClick={() => {
-                      select(D.rows.findIndex((x) => x.ticker === t));
-                      nav(0);
+                      toggleExport(false);
+                      download();
                     }}
                   >
-                    <span
-                      className={
-                        "badge me-2 " +
-                        (ticker === t
-                          ? "bg-blue text-white"
-                          : "bg-secondary-lt")
-                      }
-                    >
-                      {t}
-                    </span>
-                    {names[t] || t}
+                    <FileText size={17} />
+                    Скачать Markdown
                   </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="navbar-footer d-none d-lg-block px-3">
-            <span className="status-dot bg-green me-2" />
-            {D.health.index ? "PDF-индекс готов" : "Режим витрины"}
+                  <button
+                    onClick={() => {
+                      toggleExport(false);
+                      window.print();
+                    }}
+                  >
+                    <Printer size={17} />
+                    Печать / PDF
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </aside>
-      <main className="page">
-        <div className="page-wrapper">
-          <header className="navbar d-print-none">
-            <div className="container-fluid">
-              <ol className="breadcrumb breadcrumb-arrows d-none d-sm-flex">
-                <li className="breadcrumb-item">Терминал</li>
-                <li className="breadcrumb-item active">{title[tab]}</li>
-              </ol>
-              <div className="btn-list ms-auto">
-                <button
-                  className="btn btn-icon btn-ghost-secondary"
-                  aria-label="Сменить тему"
-                  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                >
-                  {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-                </button>
-                <button className="btn" onClick={() => window.print()}>
-                  <Printer size={16} />
-                  Печать / PDF
-                </button>
-                <button className="btn btn-primary" onClick={download}>
-                  <Download size={16} />
-                  Отчёт .md
-                </button>
-              </div>
-            </div>
-          </header>
-          <section className="container-fluid page-body">
-            <div className="page-header mb-4 d-flex flex-row align-items-center justify-content-between gap-3 flex-wrap">
-              <div>
-                <div className="page-pretitle">
-                  {"Мосбиржа · " +
-                    (r.inn ? "Юридическое лицо" : "Группа компаний")}
-                </div>
-                <h1 className="page-title">
-                  {tab === 0 ? names[ticker] || r.name : title[tab]}
-                  <span className="badge bg-blue-lt ms-2 fs-5">{ticker}</span>
-                </h1>
-              </div>
-              <select
-                className="form-select w-auto"
-                disabled={busy}
-                aria-label="Отчётность"
-                value={idx}
-                onChange={(e) => select(+e.target.value)}
-              >
-                {D.rows.map((x, i) => (
-                  <option value={i} key={i}>
-                    {x.ticker} · {x.standard} · {x.year}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {tab === 0 && (
-              <>
-                <div className="metrics">
-                  {cards.map((k) => {
-                    const p = previous?.values[k];
-                    const d =
-                      p && v[k] != null ? (v[k] - p) / Math.abs(p) : undefined;
-                    return (
-                      <button
-                        key={k}
-                        className={
-                          "card card-link card-link-pop p-3 text-start " +
-                          (metric === k ? "border-primary" : "")
-                        }
-                        aria-pressed={metric === k}
-                        onClick={() => M(k)}
-                      >
-                        <div className="d-flex w-100 align-items-center justify-content-between mb-2">
-                          <span className="subheader">{D.labels[k]}</span>
-                          <span
-                            className={
-                              "avatar avatar-sm " +
-                              [
-                                "bg-blue-lt",
-                                "bg-teal-lt",
-                                "bg-purple-lt",
-                                "bg-orange-lt",
-                              ][cards.indexOf(k)]
-                            }
-                          >
-                            {React.createElement(
-                              [BarChart3, Wallet, Percent, Coins][
-                                cards.indexOf(k)
-                              ],
-                              { size: 18 },
-                            )}
-                          </span>
-                        </div>
-                        <strong className="h1 mb-2">
-                          {fmt(
-                            k === "profit" || k === "revenue"
-                              ? v[k] == null
-                                ? NaN
-                                : v[k] / 1000
-                              : v[k],
-                          )}{" "}
-                          <i className="fs-4 fw-normal text-secondary fst-normal">
-                            {k === "profit" || k === "revenue"
-                              ? "млрд ₽"
-                              : unit(r, k)}
-                          </i>
-                        </strong>
-                        <span>
-                          {d != null ? (
-                            <>
-                              <b className={d >= 0 ? "text-green" : "text-red"}>
-                                {d >= 0 ? "+" : ""}
-                                {k === "margin"
-                                  ? fmt(v[k] - p!) + " п.п."
-                                  : pct(d)}
-                              </b>{" "}
-                              за год
-                            </>
-                          ) : (
-                            "Нет базы за прошлый год"
-                          )}
+        <section key={tab} className="pane">
+          {tab === 0 && (
+            <>
+              <h1 className="visually-hidden">Финансовый обзор {company}</h1>
+              <div className="metrics">
+                {cards.map((k, i) => {
+                  const Icon = [
+                    ChartColumnIncreasing,
+                    Wallet,
+                    Percent,
+                    Droplets,
+                  ][i];
+                  const prev = previous?.values[k];
+                  const delta =
+                    prev != null &&
+                    v[k] != null &&
+                    (prev !== 0 || k === "margin")
+                      ? k === "margin"
+                        ? v[k] - prev
+                        : ((v[k] - prev) / Math.abs(prev)) * 100
+                      : null;
+                  const money = i < 2;
+                  return (
+                    <button
+                      key={k}
+                      className={"card kpi tone" + i}
+                      onClick={() => detail(k)}
+                    >
+                      <span className="metric-name">
+                        <span className="tile-icon">
+                          <Icon size={19} />
                         </span>
+                        {k === "liquidity" ? "Ликвидность" : D.labels[k]}{" "}
+                        <ArrowUpRight className="more" size={17} />
+                      </span>
+                      <strong>
+                        {fmt(v[k] / (money ? 1000 : 1))}{" "}
+                        <small>{money ? "млрд ₽" : unit(r, k)}</small>
+                      </strong>
+                      <span className="baseline">
+                        {delta != null ? (
+                          <>
+                            <Delta value={delta} points={k === "margin"} />
+                            за год
+                          </>
+                        ) : (
+                          "Нет сравнения за год"
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="dashboard">
+                <Market
+                  key={ticker}
+                  ticker={ticker}
+                  theme={theme}
+                  fallback={financial}
+                  onMarket={goToMarket}
+                />
+                <Assistant
+                  key={idx}
+                  company={company}
+                  ask={ask}
+                  busy={busy}
+                  suggestions={suggestions}
+                  open={() => nav(1)}
+                />
+              </div>
+              <div className="dashboard">
+                <Balance
+                  r={r}
+                  detail={detail}
+                  financial={financial}
+                  history={history}
+                />
+                {rank ? (
+                  <article className="card risk-preview">
+                    <div className="between">
+                      <h2>
+                        <ShieldCheck size={20} />
+                        Рыночный риск
+                      </h2>
+                      <button
+                        className="iconbtn outline"
+                        aria-label="Подробнее о риске"
+                        onClick={() => {
+                          F(ticker);
+                          nav(3);
+                        }}
+                      >
+                        <ArrowUpRight size={18} />
                       </button>
-                    );
-                  })}
-                </div>
-                <div className="split">
-                  <article className="card card-body mb-3">
-                    <div className="d-flex justify-content-between gap-2 flex-wrap">
-                      <h3 className="card-title">{D.labels[metric]}</h3>
-                      <span>{unit(r, metric)}</span>
                     </div>
-                    <Chart
-                      theme={theme}
-                      ticks={history.map((x) => String(x.year))}
-                      values={history.map((x) => x.values[metric])}
-                      unit={unit(r, metric)}
-                    />
-                    <Evidence items={r.evidence[metric]} />
-                  </article>
-                  {rank ? (
-                    <article className="card card-body mb-3">
-                      <div className="d-flex justify-content-between flex-wrap">
-                        <h3 className="card-title">
-                          <TrendingUp size={18} /> Просадка от максимума
-                        </h3>
-                        <span className="badge bg-teal-lt">TQBR</span>
+                    <div className="between">
+                      <div>
+                        <strong>{pct(rank.score)}</strong>
+                        <p>Оценка CatBoost</p>
                       </div>
+                      <Spark values={rank.trend} />
+                    </div>
+                    <p>
+                      Риск падения на 5% за 5 сессий. Линия показывает просадку
+                      от максимума за 20 сессий.
+                    </p>
+                    <details>
+                      <summary>Как получена оценка</summary>
+                      <p>
+                        Обучение на исторических данных. Оценка не калибрована.
+                        Срез от {rank.day}.
+                      </p>
                       <Chart
-                        theme={theme}
                         line
+                        theme={theme}
                         ticks={rank.trend.map(
                           (_: number, i: number) =>
                             "T−" + (rank.trend.length - 1 - i),
@@ -665,338 +1230,262 @@ function App() {
                         values={rank.trend}
                         unit="%"
                       />
-                      <button className="btn btn-link p-0" onClick={() => T(3)}>
-                        20 сессий · срез {rank.day}
-                        <ChevronRight size={14} />
-                      </button>
-                    </article>
-                  ) : (
-                    <article className="card card-body mb-3">
-                      <h3 className="card-title">Чистая маржа, %</h3>
-                      <Chart
-                        theme={theme}
-                        ticks={history.map((x) => String(x.year))}
-                        values={history.map((x) => x.values.margin)}
-                        unit="%"
-                      />
-                      <Evidence items={r.evidence.margin} />
-                    </article>
-                  )}
+                    </details>
+                  </article>
+                ) : (
+                  <article className="card">
+                    <h2>Рыночный риск</h2>
+                    <p>Для {ticker} нет оценки модели.</p>
+                    <button className="btn" onClick={() => nav(3)}>
+                      Другие бумаги
+                    </button>
+                  </article>
+                )}
+              </div>
+            </>
+          )}
+          {tab === 1 && (
+            <>
+              <Assistant
+                key={idx}
+                company={company}
+                suggestions={[
+                  ...suggestions,
+                  ["Поиск в PDF", "Найди в PDF расходы на персонал"],
+                ]}
+                busy={busy}
+                ask={ask}
+              />
+              {busy && (
+                <div role="status" className="card center">
+                  <span className="spinner-border" />
+                  Проверяю источники…
                 </div>
-                <article className="card card-body mb-3">
-                  <h3 className="card-title">
-                    <ShieldCheck size={18} /> Что проверить
-                  </h3>
-                  <p>
-                    {v.liquidity < 1
-                      ? "Оборотных активов меньше, чем краткосрочных обязательств. При оценке ликвидности учтите скорость оборота. "
-                      : ""}
-                    {r.inn
-                      ? "ИНН " +
-                        r.inn +
-                        ". Прибыль юрлица может включать дивиденды дочерних обществ."
-                      : "Показатели группы включают дочерние общества. Для отдельного юрлица выберите РСБУ."}
-                  </p>
-                </article>
-                <article className="card card-body mb-3">
-                  <h3 className="card-title">
-                    <MessagesSquare size={18} /> Спросить о компании
-                  </h3>
-                  <div className="btn-list mt-3">
-                    <button
-                      className="btn"
-                      onClick={() => ask("Обзор " + ticker)}
+              )}
+              {result && (
+                <article className="card result" aria-live="polite">
+                  <div className="between">
+                    <h2>{query}</h2>
+                    <span
+                      className={result.verified ? "delta gain" : "delta flat"}
                     >
-                      Финансовый обзор
-                    </button>
-                    {(ticker === "X5" || ticker === "YDEX") && (
-                      <button
-                        className="btn"
-                        onClick={() =>
-                          ask(
-                            "Сравни выручку " +
-                              ticker +
-                              " по МСФО и РСБУ за 2025",
-                          )
-                        }
-                      >
-                        МСФО и РСБУ за 2025
-                      </button>
-                    )}
-                    <button
-                      className="btn"
-                      onClick={() => ask("Какой чистый долг?")}
-                    >
-                      Чистый долг
-                    </button>
-                  </div>
-                </article>
-                <article className="card card-body mb-3">
-                  <h3 className="card-title">Финансовые показатели</h3>
-                  <Table
-                    rows={history}
-                    cols={["assets", "equity", "net", "autonomy"]}
-                  />
-                  <p>
-                    Чистый долг = краткосрочные и долгосрочные заимствования −
-                    денежные средства. Аренда и краткосрочные вложения
-                    исключены.
-                  </p>
-                </article>
-              </>
-            )}
-            {tab === 1 && (
-              <article className="card card-body mb-3">
-                <h3 className="card-title">Вопрос к отчётности</h3>
-                <p>
-                  Для чисел укажите показатель и год. Для поиска по тексту
-                  начните с «Найди в PDF». Ответы по данным витрины формируются
-                  по правилам.
-                </p>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    ask(query);
-                  }}
-                >
-                  <input
-                    className="form-control"
-                    aria-label="Вопрос"
-                    value={query}
-                    maxLength={400}
-                    onChange={(e) => Q(e.target.value)}
-                  />
-                  <button className="btn btn-primary" disabled={busy}>
-                    <Send size={17} /> Спросить
-                  </button>
-                </form>
-                <div className="btn-list mt-3">
-                  {[
-                    "Обзор " + ticker,
-                    "Сравни маржу X5 и Яндекса за 2025",
-                    "Найди в PDF расходы на персонал",
-                  ].map((x) => (
-                    <button className="btn" key={x} onClick={() => ask(x)}>
-                      {x}
-                    </button>
-                  ))}
-                </div>
-                {busy && <p>Проверяю источники…</p>}
-                {result && (
-                  <>
-                    <h3 className="text-green mt-3">
                       {result.verified
                         ? "Сверено с витриной"
                         : "Требуется проверка"}
-                    </h3>
-                    <pre>{result.answer}</pre>
-                    {result.facts?.map((f: any, i: number) => (
-                      <div key={i}>
-                        {f.ticker} · {f.standard} <Evidence items={f.sources} />
-                      </div>
-                    ))}
-                    {result.notes?.map((x: any, i: number) => (
-                      <p key={i}>
-                        <a href={x.url} target="_blank" rel="noreferrer">
-                          {x.selected ? "Выбор Qwen · " : ""}
-                          {x.doc} · с. {x.page}
-                        </a>{" "}
-                        {x.text}
-                      </p>
-                    ))}
-                    {result.risks?.map((x: string) => (
-                      <p key={x}>{x}</p>
-                    ))}
-                    <p>{result.trace?.join(" → ")}</p>
-                  </>
-                )}
-              </article>
-            )}
-            {tab === 2 && (
-              <article className="card card-body mb-3">
-                <h3 className="card-title">Сопоставление за {r.year} год</h3>
-                <p>
-                  Суммы указаны в валюте оригинала. Отдельно проверьте отрасль,
-                  периметр и даты финансового года.
-                </p>
-                <select
-                  className="form-select w-auto"
-                  value={peer}
-                  onChange={(e) => P(e.target.value)}
-                >
-                  {["margin", "autonomy", "liquidity", "growth"].map((k) => (
-                    <option key={k} value={k}>
-                      {D.labels[k]}
-                    </option>
-                  ))}
-                </select>
-                <Table
-                  rows={D.rows
-                    .filter((x) => x.year === r.year)
-                    .sort(
-                      (a, b) =>
-                        (b.values[peer] ?? -Infinity) -
-                        (a.values[peer] ?? -Infinity),
-                    )}
-                  cols={[peer, "revenue", "profit"]}
-                />
-              </article>
-            )}
-            {tab === 3 && (
-              <article className="card card-body mb-3">
-                <h3 className="card-title">
-                  Риск снижения цены на 5% за 5 торговых сессий
-                </h3>
-                <p>
-                  Исторический срез TQBR из архива Т-Инвестиций. Оценка CatBoost
-                  не калибрована. График показывает просадку от 20-дневного
-                  максимума. Вклад SHAP указан в логитах.
-                </p>
-                <input
-                  className="form-control"
-                  placeholder="Поиск по тикеру"
-                  value={filter}
-                  onChange={(e) => F(e.target.value)}
-                />
-                <div className="table-responsive">
-                  <table className="table table-vcenter table-hover">
-                    <thead>
-                      <tr>
-                        <th>Бумага</th>
-                        <th>Дата</th>
-                        <th>Просадка</th>
-                        <th>Скор</th>
-                        <th>Главный фактор</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {D.risk.scores
-                        .filter((x: any) =>
-                          x.ticker.includes(filter.toUpperCase()),
-                        )
-                        .map((x: any) => (
-                          <tr key={x.ticker}>
-                            <td>
-                              {x.ticker} {x.anomaly ? "• аномалия" : ""}
-                            </td>
-                            <td>{x.day}</td>
-                            <td>
-                              <Spark values={x.trend} />
-                            </td>
-                            <td>{pct(x.score)}</td>
-                            <td>
-                              <details>
-                                <summary>{Object.keys(x.drivers)[0]}</summary>
-                                {Object.entries(x.drivers).map(([k, v]) => (
-                                  <div key={k}>
-                                    {k} {String(v)}
-                                  </div>
-                                ))}
-                              </details>
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
-                <a
-                  href={
-                    "https://github.com/vitalio1895/moex-candles/tree/" +
-                    D.risk.revision
-                  }
-                >
-                  Архив котировок ↗
-                </a>
-              </article>
-            )}
-            {tab === 4 && (
-              <>
-                <Board />
-                <article className="card card-body mb-3">
-                  <h3 className="card-title">
-                    <Layers3 size={18} /> Исходные данные
-                  </h3>
-                  <p>
-                    {r.name} · {r.standard} · {r.year}{" "}
-                    {r.inn && " · ИНН " + r.inn}
-                  </p>
-                  <div className="btn-list mt-3">
-                    <button className="btn" onClick={() => refresh(ticker)}>
-                      Котировка Мосбиржи
-                    </button>
-                    <button className="btn" onClick={() => refresh("news")}>
-                      Новости Банка России
-                    </button>
+                    </span>
                   </div>
-                  {live && <pre style={{ whiteSpace: "pre-wrap" }}>{live}</pre>}
-                  {link && (
-                    <a href={link} target="_blank" rel="noreferrer">
-                      Источник ответа ↗
-                    </a>
+                  {result.facts?.length ? (
+                    <div className="tiles">
+                      {result.facts.map((f: any, i: number) => (
+                        <details key={i} className="fact">
+                          <summary>
+                            <small>
+                              {f.ticker} · {f.standard} · {f.year}
+                            </small>
+                            <span>{D.labels[f.metric]}</span>
+                            <b>
+                              {fmt(f.value, 3)} {f.unit}
+                            </b>
+                            <span className="linklike">
+                              Источники <ChevronDown size={14} />
+                            </span>
+                          </summary>
+                          <Evidence items={f.sources} />
+                        </details>
+                      ))}
+                    </div>
+                  ) : (
+                    <p>{result.answer}</p>
                   )}
-                  {services.minio && r.sha256 && (
+                  {result.notes?.map((x: any, i: number) => (
+                    <details key={i} className="fact">
+                      <summary>
+                        {x.selected ? "Выбор Qwen · " : ""}
+                        {x.doc} · с. {x.page}
+                      </summary>
+                      <p>{x.text}</p>
+                      <a href={x.url} target="_blank" rel="noreferrer">
+                        Открыть PDF ↗
+                      </a>
+                    </details>
+                  ))}
+                  {result.risks?.length > 0 && (
+                    <div className="caveats">
+                      <b>Что учесть</b>
+                      {result.risks.map((x: string, i: number) => (
+                        <p key={i}>{x}</p>
+                      ))}
+                    </div>
+                  )}
+                  {result.trace?.length > 0 && (
+                    <details>
+                      <summary>Этапы проверки</summary>
+                      <p>{result.trace.join(" → ")}</p>
+                    </details>
+                  )}
+                </article>
+              )}
+              <small>
+                Числа рассчитываются по правилам на основе отчётности. Для
+                поиска по тексту начните вопрос с «Найди в PDF».
+              </small>
+            </>
+          )}
+          {tab === 2 && (
+            <Compare
+              r={r}
+              busy={busy}
+              jump={(x) => {
+                select(D.rows.indexOf(x));
+                nav(0);
+              }}
+            />
+          )}
+          {tab === 3 && <Risks filter={filter} change={F} />}
+          {tab === 4 && (
+            <>
+              <Segments
+                label="Данные"
+                value={source}
+                change={setSource}
+                items={[
+                  ["quotes", "Котировки"],
+                  ["reports", "Отчётность"],
+                  ["status", "Система"],
+                ]}
+              />
+              {source === "quotes" && (
+                <>
+                  <Board ticker={ticker} pick={toFirm} />
+                  <article className="card">
+                    <div className="tools wrap">
+                      <button
+                        className="btn"
+                        disabled={live === "Загрузка…"}
+                        onClick={() => refresh(ticker)}
+                      >
+                        <RefreshCw size={16} />
+                        Котировка {ticker}
+                      </button>
+                      <button
+                        className="btn"
+                        disabled={live === "Загрузка…"}
+                        onClick={() => refresh("news")}
+                      >
+                        <Newspaper size={16} />
+                        Новости Банка России
+                      </button>
+                    </div>
+                    {live && (
+                      <div role="status" className="response">
+                        {live}
+                      </div>
+                    )}
+                    {link && (
+                      <a href={link} target="_blank" rel="noreferrer">
+                        Источник ответа ↗
+                      </a>
+                    )}
+                  </article>
+                </>
+              )}
+              {source === "reports" && (
+                <article className="card">
+                  <h2>
+                    {r.name} · {r.standard} · {r.year}
+                  </h2>
+                  <div className="tools wrap">
                     <a
-                      href={"/api/pdf/" + r.sha256}
+                      className="btn"
+                      href={r.url}
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Открыть проверенный PDF в MinIO ↗
+                      Открыть отчёт <ArrowUpRight size={16} />
                     </a>
-                  )}
-                  <a href={r.url} target="_blank" rel="noreferrer">
-                    Открыть отчёт ↗
-                  </a>
+                    {services.minio && r.sha256 && (
+                      <a
+                        className="btn"
+                        href={"/api/pdf/" + r.sha256}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Проверенный PDF <ArrowUpRight size={16} />
+                      </a>
+                    )}
+                    {r.inn && <span>ИНН {r.inn}</span>}
+                  </div>
+                  <div className="tiles">
+                    {Object.keys(v).map((k) => (
+                      <button
+                        className="fact"
+                        key={k}
+                        onClick={() => detail(k)}
+                      >
+                        <span>{D.labels[k]}</span>
+                        <b>
+                          {fmt(v[k], 3)} {unit(r, k)}
+                        </b>
+                        <span className="linklike">
+                          Динамика и источники <ArrowUpRight size={15} />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </article>
-                <article className="card card-body mb-3">
-                  <h3 className="card-title">
-                    <Activity size={18} /> Состояние системы
-                  </h3>
-                  <div className="d-flex flex-wrap gap-2 mb-3">
+              )}
+              {source === "status" && (
+                <article className="card">
+                  <div className="between">
+                    <h2>Состояние системы</h2>
+                    <button className="btn" onClick={inspect}>
+                      <RefreshCw size={16} />
+                      Обновить
+                    </button>
+                  </div>
+                  <div className="tools wrap">
                     {Object.entries(services).map(([name, ok]) => (
                       <span
+                        className={"delta " + (ok ? "gain" : "loss")}
                         key={name}
-                        className={ok ? "badge bg-green-lt" : "badge bg-red-lt"}
                       >
                         {name} · {ok ? "готов" : "ошибка"}
                       </span>
                     ))}
                   </div>
-                  {Object.entries(feeds).map(([k, x]) => (
-                    <div key={k} className="py-2 border-top">
-                      <b>{k === "news" ? "ЦБ" : k}</b> · {statusText(x)}
-                      <div className="small text-secondary">
-                        Проверка {new Date(x.checked).toLocaleString("ru-RU")}
+                  <div className="tiles">
+                    {Object.entries(feeds).map(([k, x]) => (
+                      <div key={k} className="fact">
+                        <b>{k === "news" ? "ЦБ" : k}</b>
+                        <p>{statusText(x)}</p>
+                        <small>
+                          Проверка {new Date(x.checked).toLocaleString("ru-RU")}
+                        </small>
                       </div>
-                    </div>
-                  ))}
-                  <button onClick={inspect} className="btn mt-2">
-                    Обновить статус
-                  </button>
+                    ))}
+                  </div>
                 </article>
-                <article className="card card-body mb-3">
-                  <h3 className="card-title">
-                    <FileText size={18} /> Происхождение показателей
-                  </h3>
-                  {Object.entries(v).map(([k, x]) => (
-                    <div className="line" key={k}>
-                      <b>
-                        {D.labels[k]} · {fmt(x, 3)} {unit(r, k)}
-                      </b>
-                      <div>
-                        <Evidence items={r.evidence[k]} />
-                      </div>
-                    </div>
-                  ))}
-                </article>
-              </>
-            )}
-            {tab === 5 && (
-              <>
-                <article className="card card-body mb-3">
-                  <h3 className="card-title">
+              )}
+            </>
+          )}
+          {tab === 5 && (
+            <>
+              <Segments
+                label="Исследования"
+                value={lab}
+                change={setLab}
+                items={[
+                  ["risk", "Модели риска"],
+                  ["pdf", "Поиск в PDF"],
+                  ["lora", "LoRA"],
+                ]}
+              />
+              {lab === "risk" && (
+                <article className="card">
+                  <h2>
                     <ChartNoAxesCombined size={19} /> Проверка на будущих
                     периодах
-                  </h3>
+                  </h2>
                   <p>
                     {fmt(D.risk.rows)} наблюдений после расчёта признаков · 30
                     бумаг · разрыв по горизонту целевой переменной. Ниже показан
@@ -1037,8 +1526,10 @@ function App() {
                     </table>
                   </div>
                 </article>
-                <article className="card card-body mb-3">
-                  <h3 className="card-title">Поиск внутри PDF · 24 вопроса</h3>
+              )}
+              {lab === "pdf" && (
+                <article className="card">
+                  <h2>Поиск внутри PDF · 24 вопроса</h2>
                   <div className="table-responsive">
                     <table className="table table-vcenter table-hover">
                       <thead>
@@ -1069,33 +1560,143 @@ function App() {
                     </table>
                   </div>
                 </article>
-                <article className="card card-body mb-3">
-                  <h3 className="card-title">Qwen2.5 · выбор инструмента</h3>
+              )}
+              {lab === "lora" && (
+                <article className="card">
+                  <h2>Qwen2.5 · выбор инструмента</h2>
                   <p>
                     36 шаблонных запросов, шесть классов. Точное совпадение до
                     обучения {pct(D.router.base)}, после LoRA{" "}
                     {pct(D.router.lora)}. Адаптер используется в эксперименте.
                   </p>
                 </article>
-              </>
-            )}
-            <p>
-              Исследовательский проект · Данные из годовой отчётности · Не
-              является инвестиционной рекомендацией
-            </p>
-          </section>
-        </div>
+              )}
+            </>
+          )}
+        </section>
+        <footer>
+          FinAgent · Исследовательский проект{" "}
+          <span>{D.health.index ? "PDF-индекс готов" : "Режим витрины"}</span>
+          <span>Не является инвестиционной рекомендацией</span>
+        </footer>
       </main>
+      {popup === "pick" && (
+        <Modal title="Выберите компанию" onClose={() => show("")}>
+          <label className="searchbox">
+            <Search size={19} />
+            <input
+              type="search"
+              aria-label="Название или тикер"
+              placeholder="Название, тикер или отрасль"
+              value={search}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  if (matching.length) toFirm(matching[0]);
+                }
+              }}
+              onChange={(e) => find(e.target.value)}
+            />
+          </label>
+          <div className="issuers">
+            {matching.map((t) => (
+              <button
+                key={t}
+                aria-pressed={t === ticker}
+                onClick={() => toFirm(t)}
+              >
+                <Logo ticker={t} />
+                <span>
+                  <b>{names[t] || t}</b>
+                  <small>{t}</small>
+                </span>
+                {t === ticker && <Check size={17} />}
+              </button>
+            ))}
+          </div>
+          {!matching.length && <p>Компаний по этому запросу нет</p>}
+        </Modal>
+      )}
+      {popup === "metric" && (
+        <Modal title={D.labels[metric]} onClose={() => show("")}>
+          <div className="between">
+            <span>
+              {company} · {r.standard} · {r.year}
+            </span>
+            <b>
+              {fmt(v[metric], 3)} {unit(r, metric)}
+            </b>
+          </div>
+          {plot(metric)}
+          {metric === "liquidity" && (
+            <p>Оборотные активы, делённые на краткосрочные обязательства.</p>
+          )}
+          {metric === "margin" && (
+            <p>
+              Доля чистой прибыли в выручке. Изменение за год показано в
+              процентных пунктах.
+            </p>
+          )}
+          <div className="references">
+            <b>Источники за {r.year} год</b>
+            <Evidence items={r.evidence[metric]} />
+          </div>
+          <div className="tools wrap">
+            <button
+              className="btn primary"
+              disabled={busy}
+              onClick={() => {
+                show("");
+                ask(suggestions[0][1]);
+              }}
+            >
+              <Sparkles size={16} />
+              Получить обзор
+            </button>
+            <button
+              className="btn"
+              onClick={() => {
+                show("");
+                setSource("reports");
+                nav(4);
+              }}
+            >
+              Все показатели <ArrowUpRight size={16} />
+            </button>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }
-fetch("/api/data")
-  .then((r) => r.json())
-  .then((data) => {
+
+const root = createRoot(document.getElementById("root")!);
+async function start() {
+  root.render(
+    <div className="startup">
+      <img src="/mark.svg" width={44} height={44} alt="FinAgent" />
+      <p role="status">Загружаем отчётность…</p>
+    </div>,
+  );
+  try {
+    const response = await fetch("/api/data");
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    if (!data.rows?.length) throw Error();
     D = data;
-    createRoot(document.getElementById("root")!).render(<App />);
-  })
-  .catch(() => {
-    document.body.innerText =
-      "Сервис данных недоступен. Проверьте /api/health.";
-  });
+    root.render(<App />);
+  } catch {
+    root.render(
+      <div className="startup">
+        <img src="/mark.svg" width={44} height={44} alt="FinAgent" />
+        <h2>Не удалось открыть отчётность</h2>
+        <p role="alert">Проверьте, запущен ли локальный сервер FinAgent.</p>
+        <button className="btn primary" onClick={start}>
+          <RefreshCw size={17} />
+          Повторить попытку
+        </button>
+      </div>,
+    );
+  }
+}
+start();

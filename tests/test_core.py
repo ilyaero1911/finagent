@@ -154,3 +154,16 @@ def test_moex_scope():
         ).status_code
         == 404
     )
+
+
+def test_moex_chart_uses_only_local_revision(tmp_path, monkeypatch):
+    from finagent import sources
+    from finagent.finance import risk
+
+    monkeypatch.setattr(sources, "LIVE", tmp_path)
+    assert client.get("/api/history/AAPL").status_code == 404
+    assert client.get("/api/history/X5").json() == []
+    folder = tmp_path / "history" / risk["revision"]
+    folder.mkdir(parents=True)
+    (folder / "X5.json").write_text('[["2025-01-10", 2, 3, 1, 4]]')
+    assert client.get("/api/history/X5").json() == [["2025-01-10", 2, 3, 1, 4]]

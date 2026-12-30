@@ -30,16 +30,27 @@ with zipfile.ZipFile(path) as a:
     ):
         raise ValueError("Snapshot does not match model")
     output = {}
+    folder = Path(".cache/live/history") / rev
+    folder.mkdir(exist_ok=True, parents=True)
     for f in files:
         t = Path(f).stem
-        record = max(
-            csv.DictReader(io.StringIO(a.read(f).decode())),
-            key=lambda x: x["datetime_utc"],
-        )
+        candles = []
+        for row in csv.DictReader(io.StringIO(a.read(f).decode())):
+            day = row["datetime_msk"][:10]
+            o, c, lo, hi = (float(row[k]) for k in ("open", "close", "low", "high"))
+            if not (0 < lo <= min(o, c) <= max(o, c) <= hi):
+                raise ValueError(f"Invalid candle for {t} on {day}")
+            candles.append([day, o, c, lo, hi])
+        candles.sort()
+        if len({c[0] for c in candles}) != len(candles):
+            raise ValueError(f"Duplicate session for {t}")
+        pending = folder / (t + ".tmp")
+        pending.write_text(json.dumps(candles, allow_nan=False, separators=(",", ":")))
+        pending.replace(folder / (t + ".json"))
         output[t] = dict(
             ticker=t,
-            last=float(record["close"]),
-            asof=record["datetime_utc"][:10],
+            last=candles[-1][2],
+            asof=candles[-1][0],
             field="CLOSE",
             source="T-Investments · TQBR",
             url=f"https://github.com/vitalio1895/moex-candles/tree/{rev}",

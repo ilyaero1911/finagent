@@ -1,6 +1,6 @@
 # Interface credits
 
-FinAgent uses the actual [Tabler Core](https://github.com/tabler/tabler) package, vertical navbar, dark and light themes, cards, buttons, tables, forms and badges. The project-specific CSS handles layout, financial column alignment and printing.
+FinAgent uses the actual [Tabler Core](https://github.com/tabler/tabler) package, dark and light themes, cards, buttons, tables, forms and badges. The project-specific CSS adds horizontal navigation, company search, chart controls, responsive layouts and print styles.
 
 Tabler v1.8.7 • Copyright 2018–2026 The Tabler Authors and codecalm.net Paweł Kuna
 

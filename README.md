@@ -6,6 +6,8 @@
 
 FinAgent keeps issuer, fiscal year, scope, currency and evidence together. Ask **«Сравни выручку X5 по МСФО и РСБУ за 2025»** in the terminal to see both records and follow the original references.
 
+![FinAgent dashboard with X5 annual revenue and financial research tools](docs/terminal.png)
+
 | MOEX terminal | Coverage |
 |---|---|
 | Russian Federal Tax Service, GIR BO | 46 annual RAS records across 12 legal entities, 2021–2025 with gaps |
@@ -28,7 +30,11 @@ make test
 make serve
 ~~~
 
-Open [the terminal](http://127.0.0.1:8765) or [OpenAPI](http://127.0.0.1:8765/docs). The snapshot, ratios, model results, comparisons, Markdown reports and print view work without external keys. [Tabler](https://tabler.io/admin-template) provides the sidebar, light and dark themes, forms and tables. [Apache ECharts](https://echarts.apache.org/) renders the interactive charts.
+Open [the terminal](http://127.0.0.1:8765) or [OpenAPI](http://127.0.0.1:8765/docs). The snapshot, ratios, model results, comparisons, Markdown reports and print view work without external keys. [Tabler](https://tabler.io/admin-template) provides the light and dark themes, cards, buttons, forms and tables. [Apache ECharts](https://echarts.apache.org/) renders the interactive charts.
+
+**Explore the dashboard.** Press ⌘K or Ctrl+K to find a company. Select a metric to trace it to the annual report. Use the comparison view to sort issuers by margin, equity ratio, liquidity or revenue growth.
+
+Run `python scripts/market_snapshot.py` to enable daily MOEX candlesticks from the pinned TQBR archive. The script checks the archive against the risk experiment digest and keeps prices under `.cache/live/history`. The chart uses the date of the last archived session, independently of the selected fiscal year. Without candles the dashboard shows annual financials. The market tab reports quote freshness separately.
 
 **Enable PDF retrieval** with `make index`, then restart the API and try **«Найди в PDF расходы на персонал»** with X5 FY2025 selected. The first run downloads documents, multilingual MiniLM and a cross-encoder. Run `make evaluate` to reproduce the page-ranking benchmark, numerical regression suite and OCR audit. The OCR audit checks selected statement pages separately. The passage index uses embedded text.
 

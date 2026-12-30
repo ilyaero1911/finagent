@@ -89,6 +89,20 @@ def data():
     )
 
 
+@app.get("/api/history/{ticker}")
+def price_history(ticker: str):
+    """Daily MOEX candles [Moscow date, open, close, low, high] of the risk snapshot."""
+    from .sources import LIVE, RU
+
+    if ticker not in RU:
+        raise HTTPException(404, "Неизвестный тикер Мосбиржи")
+    path = LIVE / "history" / risk["revision"] / (ticker + ".json")
+    try:
+        return Response(path.read_bytes(), media_type="application/json")
+    except FileNotFoundError:
+        return []
+
+
 @app.post("/api/ask")
 def query(s: Query):
     if s.ticker not in {r["ticker"] for r in rows} or s.standard not in {
