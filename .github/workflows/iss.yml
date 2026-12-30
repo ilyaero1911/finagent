@@ -1,0 +1,24 @@
+name: MOEX ISS connectivity
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/iss.yml']
+permissions: {}
+jobs:
+  public-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validate ISS TQBR response without storing prices
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          url='https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/X5.json?iss.meta=off&iss.only=marketdata&marketdata.columns=SECID,BOARDID,LAST,SYSTIME'
+          with urllib.request.urlopen(url,timeout=25) as response:
+              block=json.load(response)['marketdata']
+          rows=[dict(zip(block['columns'],r)) for r in block['data']]
+          if not any(r.get('SECID')=='X5' and r.get('BOARDID')=='TQBR' and 'LAST' in r for r in rows):
+              raise SystemExit('Unexpected ISS schema')
+          print('ISS response schema verified')
+          PY
