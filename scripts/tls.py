@@ -37,7 +37,7 @@ if not Path("ca.crt").exists():
         "ca.crt",
     )
     Path("ca.key").chmod(0o600)
-for name in "api jobs objects vectors warehouse airdb cache mlflow prometheus airflow grafana operations".split():
+for name in "api jobs objects vectors warehouse airdb cache mlflow prometheus airflow grafana operations identity".split():
     d = Path(name)
     d.mkdir(exist_ok=True)
     cert = d / "public.crt"

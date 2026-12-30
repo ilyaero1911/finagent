@@ -55,7 +55,8 @@ def test_oidc(monkeypatch):
 
 
 def test_feed_health(monkeypatch):
-    from finagent import sources, status
+    from finagent import sources, status, quotes
+    monkeypatch.setattr(quotes,"board",lambda:{"items":[]})
 
     state = {k: dict(mode="filing", checked=sources.now()) for k in ("AAPL", "MSFT")}
     state["news"] = dict(mode="feed", checked="2020-01-01T00:00:00+00:00")

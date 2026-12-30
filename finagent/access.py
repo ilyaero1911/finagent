@@ -113,7 +113,22 @@ async def authorize(request, call_next):
             request.headers.get("authorization", "").encode(), value.encode()
         ):
             return await call_next(request)
-    result = await run_in_threadpool(identity, request.headers.get("authorization", ""))
+    if path in ("/sso/start", "/sso/return"):
+        response = await call_next(request)
+        response.headers.update(
+            {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+        )
+        return response
+    if not request.headers.get("authorization") and os.getenv("SSO_PORT"):
+        from .sso import COOKIE, resolve
+
+        result = await run_in_threadpool(
+            resolve, request.app.state.cache, request.cookies.get(COOKIE)
+        )
+    else:
+        result = await run_in_threadpool(
+            identity, request.headers.get("authorization", "")
+        )
     who, role = result or ("anonymous", "none")
     origin = request.headers.get("origin")
     if not result:

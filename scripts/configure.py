@@ -17,6 +17,8 @@ with p.open("a") as f:
     for name in [
         "PG_PASSWORD",
         "MINIO_PASSWORD",
+        "S3_READER",
+        "S3_WRITER",
         "GRAFANA_PASSWORD",
         "AIRFLOW_PASSWORD",
         "AIRFLOW_DB_PASSWORD",
@@ -42,3 +44,4 @@ import sys
 subprocess.run([sys.executable, "scripts/tls.py"], check=True)
 env = dict(line.split("=", 1) for line in p.read_text().splitlines() if "=" in line)
 Path(".runtime/scrape-password").write_text(env["SCRAPE_PASSWORD"])
+subprocess.run([sys.executable, "scripts/identity.py"], check=True)

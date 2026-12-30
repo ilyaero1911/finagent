@@ -38,6 +38,7 @@ def test_redis_independent_fallback(monkeypatch, tmp_path):
     monkeypatch.setattr(s, "LIVE", tmp_path)
     s.save("X5", dict(mode="delayed", last=20, asof="2024-01-01"))
 
+    monkeypatch.setattr("finagent.quotes.snapshot",lambda:{})
     def timeout(t):
         raise s.requests.Timeout()
 

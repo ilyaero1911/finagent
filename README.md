@@ -84,7 +84,12 @@ python scripts/load.py
 
 The [market archive](https://github.com/vitalio1895/moex-candles/tree/fd2589ae2229c0ebab93717cae32382e80d4100d) was collected through T-Investments. The [experiment](finagent/risk.py) pins its revision. [Metrics](reports/risk.json) include a content digest, dates, source-level counts, Brier score and ROC AUC. For MLflow set `MLFLOW_TRACKING_URI` to your own tracking server before running.
 
-### Deployment boundaries
+### Local deployment
+
+The HTTPS gateway routes reads across two API replicas. [Keycloak login](finagent/sso.py) uses authorization code with PKCE and Redis sessions. The quote worker reads [InvestFunds](https://investfunds.ru/stocks/) for private local viewing, preserving Moscow timestamps and flagging old prices. Quote coverage is separate from connectivity to the direct exchange endpoint.
+
+The [failover drill](scripts/failover.py) stops one API replica at a time. The [encrypted backup check](scripts/encrypted.py) uses Restic to restore an actual snapshot into a temporary directory. Both replicas and backups share the same host. See [the operating guide](docs/ru.md#эксплуатация) for boundaries and credentials.
+
 
 [Docker Compose](compose.yaml) runs a single-host stack. PostgreSQL serves the statement inventory. The calculation graph uses its matching versioned snapshot. MinIO stores six hash-verified PDFs. Document queries combine remote Qdrant scores with BM25 and ONNX reranking. Redis caches external responses. Airflow orchestrates validation, source checks, publication and logging of saved metrics to MLflow. Prometheus and Grafana monitor API usage.
 
@@ -99,6 +104,7 @@ docker compose up -d --no-build
 docker compose exec scheduler airflow dags trigger finagent_refresh
 # After the run succeeds in Airflow
 python scripts/acceptance.py
+python scripts/login_check.py
 ~~~
 
 [Russian setup and access guide](docs/ru.md) · [HTTPS benchmark](reports/load-tls.json) · [End-to-end checks](scripts/acceptance.py). A successful refresh can include unavailable external sources. Check `/api/sources` for timestamps, errors and fallback modes. The [load script](scripts/load.py) exercises numerical questions only.

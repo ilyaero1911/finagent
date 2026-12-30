@@ -176,6 +176,7 @@ function Table({ rows, cols }: { rows: Row[]; cols: string[] }) {
   );
 }
 const modes: Record<string, string> = {
+  stale: "Старше часа",
   archive: "Архив",
   cached: "Последний сохранённый ответ",
   import: "Импорт файла",
@@ -198,6 +199,88 @@ function statusText(x: any) {
   return [modes[x.mode], x.source, x.asof, errors[x.error] || x.error]
     .filter(Boolean)
     .join(" · ");
+}
+function Board() {
+  const [board, set] = useState<any>(),
+    [failed, fail] = useState(false);
+  React.useEffect(() => {
+    const load = () =>
+      fetch("/api/quotes")
+        .then((r) => {
+          if (!r.ok) throw Error();
+          return r.json();
+        })
+        .then((b) => {
+          set(b);
+          fail(false);
+        })
+        .catch(() => fail(true));
+    load();
+    const id = setInterval(load, 60000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <article className="card card-body mb-3">
+      <h3 className="card-title">Мосбиржа · акции</h3>
+      <p>
+        <a
+          href="https://investfunds.ru/stocks/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          InvestFunds ↗
+        </a>{" "}
+        · С задержкой · Время сделки по Москве
+      </p>
+      {failed && <p role="alert">Не удалось обновить таблицу</p>}
+      {board && (
+        <>
+          <div className="table-responsive" style={{ maxHeight: 360 }}>
+            <table className="table table-vcenter">
+              <thead>
+                <tr>
+                  <th>Тикер</th>
+                  <th>Цена, ₽</th>
+                  <th>Дата и время</th>
+                  <th>Давность</th>
+                </tr>
+              </thead>
+              <tbody>
+                {board.items.map((x: any) => (
+                  <tr key={x.ticker}>
+                    <td>
+                      <b>{x.ticker}</b>
+                    </td>
+                    <td>{fmt(x.last, 4)}</td>
+                    <td>{x.asof.slice(0, 19).replace("T", " ")}</td>
+                    <td>
+                      <span
+                        className={
+                          x.mode === "stale"
+                            ? "badge bg-orange-lt"
+                            : "badge bg-blue-lt"
+                        }
+                      >
+                        {x.mode === "stale" ? "Устарела · " : ""}
+                        {x.age_minutes == null
+                          ? "без времени"
+                          : x.age_minutes + " мин"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {board.missing.length > 0 && (
+            <div className="small text-secondary mt-2">
+              Нет в таблице поставщика: {board.missing.join(", ")}
+            </div>
+          )}
+        </>
+      )}
+    </article>
+  );
 }
 function App() {
   const [tab, T] = useState(0),
@@ -827,6 +910,7 @@ function App() {
             )}
             {tab === 4 && (
               <>
+                <Board />
                 <article className="card card-body mb-3">
                   <h3 className="card-title">
                     <Layers3 size={18} /> Исходные данные
@@ -837,7 +921,7 @@ function App() {
                   </p>
                   <div className="btn-list mt-3">
                     <button className="btn" onClick={() => refresh(ticker)}>
-                      {us ? "Запросить SEC" : "Запросить MOEX ISS"}
+                      {us ? "Запросить SEC" : "Котировка Мосбиржи"}
                     </button>
                     <button className="btn" onClick={() => refresh("news")}>
                       Новости Банка России

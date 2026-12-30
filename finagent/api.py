@@ -32,6 +32,11 @@ if os.getenv("ACCESS_CONTROL") == "required":
     from .access import authorize
 
     app.middleware("http")(authorize)
+    if os.getenv("SSO_PORT"):
+        from .sso import register
+
+        app.state.cache = cache
+        register(app, cache)
 count = Counter("finagent_questions", "Research requests", ["outcome"])
 latency = Histogram("finagent_seconds", "Research duration")
 
@@ -91,7 +96,13 @@ live_count = Counter("finagent_external", "Outbound responses", ["provider", "ou
 
 @app.get("/api/sources")
 def states():
-    return sources()
+    from .quotes import board
+
+    state = sources()
+    for q in board()["items"]:
+        if q["ticker"] in ("X5", "YDEX") and q["mode"] == "delayed":
+            state[q["ticker"]] = dict(q, checked=q["received"])
+    return state
 
 
 feed_up = Gauge(
@@ -128,11 +139,18 @@ def pdf(digest: str):
     return Response(read_document(digest), media_type="application/pdf")
 
 
+@app.get("/api/quotes")
+def quotes():
+    from .quotes import board
+
+    return board()
+
+
 @app.get("/api/live/{key}")
 def live(key: str):
     if key not in ALLOWED:
         raise HTTPException(404, "Эмитент не найден")
-    name = "finagent:live:v2:" + key
+    name = "finagent:live:v3:" + key
     if cache:
         try:
             payload = cache.get(name)

@@ -52,6 +52,11 @@ def feed_health():
     from datetime import datetime, timezone
 
     state = sources()
+    from .quotes import board
+
+    for quote in board()["items"]:
+        if quote["mode"] == "delayed":
+            state[quote["ticker"]] = dict(quote, checked=quote["received"])
     result = {}
     for provider, keys in {
         "moex": ["X5", "YDEX"],

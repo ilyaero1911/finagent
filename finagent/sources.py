@@ -246,7 +246,31 @@ def update(key):
                 raise ValueError("Empty feed")
             result = dict(source="Банк России", mode="feed", news=data)
         else:
-            result = sec(key) if key in CIK else daily(key)
+            if key in RU:
+                from .quotes import render, snapshot
+
+                row = snapshot().get(key)
+                alternative = render(row, datetime.now(timezone.utc)) if row else None
+                if alternative and alternative["mode"] == "delayed":
+                    return dict(alternative, checked=now())
+                try:
+                    result = daily(key)
+                except (
+                    requests.RequestException,
+                    NoTrade,
+                    ValueError,
+                    KeyError,
+                    TypeError,
+                ):
+                    if (
+                        alternative
+                        and alternative["asof"][:10]
+                        > (fallback(key) or {}).get("asof", "")[:10]
+                    ):
+                        return dict(alternative, checked=now(), error="stale")
+                    raise
+            else:
+                result = sec(key)
     except (
         ET.ParseError,
         requests.RequestException,

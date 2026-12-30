@@ -18,7 +18,7 @@ from .finance import rows
 def objects():
     return Minio(
         os.environ["MINIO_ENDPOINT"],
-        access_key="finagent",
+        access_key=os.environ["MINIO_USER"],
         secret_key=os.environ["MINIO_PASSWORD"],
         secure=True,
         cert_check=True,
