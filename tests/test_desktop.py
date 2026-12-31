@@ -60,34 +60,42 @@ def test_file_access_and_rotation(local, monkeypatch, tmp_path):
     assert not list(tmp_path.iterdir()) and not store.items
 
 
-def test_refuse_new_file_without_permission_or_validation(local, monkeypatch):
+def test_refuse_new_file_without_permission_or_valid_format(local, monkeypatch):
     store, vault_, path = local
-    calls = []
-
-    def denied(_):
-        calls.append(True)
-        raise PermissionError()
-
-    monkeypatch.setattr(stream, "exchange", denied)
+    monkeypatch.setattr(desktop, "spawn", lambda _: pytest.fail("unexpected start"))
     desktop_ui.configure(path, "demo", False)
     desktop_ui.configure(path, "has spaces", True)
-    assert not calls
-    assert desktop_ui.configure(path, "demo", True) == desktop.MESSAGES["denied"]
-    assert calls == [True] and not store.items and not vault_.configured()
-    assert not path.exists()
+    assert not store.items and not vault_.configured() and not path.exists()
 
 
-def test_explicit_approval_enrolls_and_starts(local, monkeypatch):
+def test_explicit_approval_enrolls_offline_and_starts(local, monkeypatch):
     store, vault_, path = local
     calls = []
-    monkeypatch.setattr(stream, "exchange", lambda _: ("access", "rotated", 300))
+    monkeypatch.setattr(
+        stream, "exchange", lambda _: pytest.fail("network during enrollment")
+    )
     monkeypatch.setattr(desktop, "spawn", calls.append)
-    desktop_ui.configure(path, "one-time", True)
-    assert calls == ["feed"] and vault_.load() == "rotated"
+    result = desktop_ui.configure(path, "one-time", True)
+    assert "Файл зашифрован и сохранён" in result
+    assert calls == ["feed"] and vault_.load() == "one-time"
     desktop_ui.forget()
     assert not store.items and not vault_.configured()
     desktop.start()
     assert calls == ["feed"]
+
+
+@pytest.mark.parametrize("error", [PermissionError(), stream.requests.Timeout()])
+def test_unsuccessful_replacement_keeps_old_key_and_worker(local, monkeypatch, error):
+    _, vault_, path = local
+    vault_.enroll(path, "first")
+
+    def fail(_):
+        raise error
+
+    monkeypatch.setattr(stream, "exchange", fail)
+    monkeypatch.setattr(desktop, "stop", lambda _: pytest.fail("unexpected stop"))
+    desktop_ui.configure(path, "replacement", True)
+    assert vault_.load() == "first"
 
 
 def test_tampering_never_overwrites_or_deletes_another_file(local):
@@ -147,31 +155,82 @@ def test_declined_refresh_is_terminal_and_redacted(local, monkeypatch):
     assert (desktop.ROOT / "state").read_bytes() == b"denied"
 
 
-def test_background_waits_for_manual_feed_and_survives_parent(tmp_path, monkeypatch):
-    # A missing data directory is okay for this test only after imports, so run
-    # a separate launcher pointing its private state at a disposable project.
+def test_standby_waits_for_ack_and_manual_release(local, monkeypatch):
     import json
     from datetime import UTC, datetime
 
-    import shutil
+    _, vault_, path = local
+    vault_.enroll(path, "example")
+    states, published = [], []
+    manual = [True]
+    now = [100.0]
+    monkeypatch.setattr(quotes, "broker_state", lambda _: ({}, manual[0]))
+    from types import SimpleNamespace
 
+    monkeypatch.setattr(desktop, "time", SimpleNamespace(monotonic=lambda: now[0]))
+
+    class FakeSocket:
+        async def send(self, data):
+            pass
+
+        async def recv(self):
+            if states[-1] == "waiting" and manual[0]:
+                assert not published
+                manual[0] = False
+                now[0] += 2
+            if published:
+                raise EOFError()
+            return json.dumps(
+                dict(
+                    responseType="LastTrades",
+                    ticker="X5",
+                    classCode="TQBR",
+                    dateTime=datetime.now(UTC).isoformat(),
+                    price=33,
+                )
+            )
+
+    async def simulated(provider, secret, *, admit, **kwargs):
+        assert states == ["starting"]
+        with pytest.raises(EOFError):
+            await stream.consume(
+                FakeSocket(), provider, secret, write=published.append, admit=admit
+            )
+
+    monkeypatch.setattr(stream, "run", simulated)
+    asyncio.run(desktop.session(states.append))
+    assert states == ["starting", "waiting"]
+    assert len(published) == 1 and published[0]["X5"]["last"] == 33
+
+
+def test_background_survives_parent_and_restarts(tmp_path, monkeypatch):
     root = Path.cwd()
-    for filename in ["data/groups.json", "data/fns.json", "reports/risk.json"]:
-        target = tmp_path / filename
-        target.parent.mkdir(exist_ok=True)
-        shutil.copyfile(root / filename, target)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PYTHONPATH", str(root))
-    monkeypatch.setenv("LIVE_DIR", str(tmp_path))
     desktop.ROOT.mkdir(parents=True)
-    # No usable key or token. A failure to wait exits with locked, never connects.
     desktop.VAULT.grant.write_bytes(b"{}")
-    manual = tmp_path / "broker.json"
-    payload = json.dumps(
-        {"active": True, "heartbeat": datetime.now(UTC).isoformat(), "items": {}}
-    )
-    manual.write_text(payload)
+    # Keep the child completely offline, with no broker or OS keyring access.
+    script = """
+import asyncio
+from finagent import desktop
+async def offline(report):
+    report('retry')
+    await asyncio.Event().wait()
+desktop.session=offline
+desktop.main()
+"""
     try:
+        # Start a detached worker in a disposable project.
+        proc = subprocess.Popen(
+            [sys.executable, "-X", "utf8", "-c", script, "_feed"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        for _ in range(80):
+            if desktop.status() == "retry":
+                break
+            time.sleep(0.05)
         for _ in range(2):
             subprocess.run(
                 [sys.executable, "-X", "utf8", "-m", "finagent.desktop", "start"],
@@ -179,20 +238,10 @@ def test_background_waits_for_manual_feed_and_survives_parent(tmp_path, monkeypa
                 check=True,
                 capture_output=True,
             )
-            for _ in range(40):
-                if desktop.status() == "waiting":
-                    break
-                time.sleep(0.05)
-            assert desktop.status() == "waiting"
-        assert manual.read_text() == payload
-        manual.unlink()
-        for _ in range(40):
-            if desktop.status() == "locked":
-                break
-            time.sleep(0.05)
-        assert desktop.status() == "locked"
+            assert desktop.status() == "retry" and proc.poll() is None
     finally:
         desktop.stop("feed")
+        proc.wait(timeout=10)
     assert not desktop.running("feed")
 
 

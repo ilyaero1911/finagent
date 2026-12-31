@@ -22,7 +22,7 @@ URL = "http://127.0.0.1:8765/"
 MESSAGES = {
     "disabled": "Автоподключение не настроено.",
     "stopped": "Фоновый процесс остановлен.",
-    "waiting": "Уже открыт ручной сеанс. Завершите его через Ctrl+C. Подключение продолжится автоматически.",
+    "waiting": "БКС подтвердил фоновую подписку. Завершите старый ручной сеанс через Ctrl+C, чтобы переключиться.",
     "starting": "Подключаемся к БКС…",
     "connected": "БКС подтвердил подписку. Свежие сделки появятся на графике «Сейчас».",
     "retry": "Нет связи с БКС. Повторяем подключение автоматически.",
@@ -103,13 +103,23 @@ def start():
 async def session(report):
     from . import quotes, stream
 
-    # Legacy interactive Docker sessions have no host lock. Do not clear their data.
-    while quotes.broker_state(datetime.now(UTC))[1]:
+    # Legacy interactive Docker sessions have no host lock. Wait for their
+    # heartbeat to expire before publishing, even on a reconnect.
+    next_check = 0.0
+
+    def admit():
+        nonlocal next_check
+        if time.monotonic() < next_check:
+            return False
+        if not quotes.broker_state(datetime.now(UTC))[1]:
+            return True
         report("waiting")
-        await asyncio.sleep(1)
+        next_check = time.monotonic() + 1
+        return False
+
     report("starting")
     secret = await asyncio.to_thread(VAULT.load)
-    await stream.run("bcs", secret, remember=VAULT.replace, report=report)
+    await stream.run("bcs", secret, remember=VAULT.replace, report=report, admit=admit)
 
 
 async def feed():

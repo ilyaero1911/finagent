@@ -14,24 +14,27 @@ def configure(path, value, allowed):
     if not allowed or not valid(value):
         return "Нужны разрешение и refresh-токен БКС без пробелов."
     with app.lock("control").acquire(timeout=30):
-        existing = app.VAULT.configured()
-        if existing:
-            if path != app.VAULT.details()[0]:
-                raise StorageError()
-            app.VAULT.load()
-        elif path.suffix != SUFFIX or path.exists() or path.is_symlink():
-            return "Выберите новое имя с расширением .finagent-key. Чужие файлы не перезаписываются."
+        if not app.VAULT.configured():
+            if path.suffix != SUFFIX or path.exists() or path.is_symlink():
+                return "Выберите новое имя с расширением .finagent-key. Чужие файлы не перезаписываются."
+            # Enrollment is local. Only the detached worker needs the network.
+            app.VAULT.enroll(path, value)
+            app.start()
+            return (
+                "Файл зашифрован и сохранён. Статус подключения к БКС показан вверху."
+            )
+        # A failed replacement must leave the existing credential and feed intact.
+        if path != app.VAULT.details()[0]:
+            raise StorageError()
+        app.VAULT.load()
         try:
             _, refreshed, _ = stream.exchange(value)
         except PermissionError:
             return app.MESSAGES["denied"]
         except (requests.RequestException, ValueError, KeyError, TypeError):
-            return "Не удалось проверить токен у БКС. Проверьте соединение и повторите."
-        if existing:
-            app.stop("feed")
-            app.VAULT.replace(refreshed)
-        else:
-            app.VAULT.enroll(path, refreshed)
+            return "БКС недоступен. Старый токен сохранён. Повторите замену позже."
+        app.stop("feed")
+        app.VAULT.replace(refreshed)
         app.start()
         return "Токен проверен и зашифрован. Можете закрыть это окно."
 
@@ -116,7 +119,7 @@ def settings():
     from tkinter import filedialog, messagebox, ttk
 
     root = tk.Tk()
-    root.title("FinAgent  ·  Подключение БКС")
+    root.title("FinAgent  ·  Локальное сохранение БКС")
     root.resizable(False, False)
     box = ttk.Frame(root, padding=24)
     box.grid(sticky="nsew")
@@ -176,7 +179,7 @@ def settings():
         entry.configure(state="disabled" if busy else "normal")
         paste_button.configure(state="disabled" if busy else "normal")
         submit.configure(
-            text="Заменить токен" if configured else "Сохранить и подключить",
+            text="Заменить токен" if configured else "Сохранить на устройстве",
             state="normal" if not busy and agreement.get() else "disabled",
         )
         status.set(app.MESSAGES[app.status()])
@@ -242,7 +245,7 @@ def settings():
     select.grid(row=7, column=1, padx=(10, 0))
     label(
         8,
-        text="Выберите локальную папку без синхронизации. Ключ останется в системном хранилище. Токен передаётся только БКС.",
+        text="Файл сохраняется сразу, даже без сети. FinAgent проверит токен у БКС в фоне. Выберите папку без облачной синхронизации.",
     )
     ttk.Checkbutton(
         box,

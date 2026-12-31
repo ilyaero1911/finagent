@@ -185,7 +185,7 @@ class Minutes:
         return dict(row, session=self.session, bar=bar)
 
 
-async def consume(ws, provider, token, write=publish):
+async def consume(ws, provider, token, write=publish, *, admit=None):
     ids = {}
     for ticker, sub in subscriptions(provider, token):
         if ticker:
@@ -207,6 +207,7 @@ async def consume(ws, provider, token, write=publish):
             raw = await asyncio.wait_for(ws.recv(), timeout=0.05 if dirty else 1)
         except asyncio.TimeoutError:
             raw = None
+        row = None
         if raw:
             msg = json.loads(raw)
             if msg.get("httpCode") in (401, 403) or any(
@@ -221,18 +222,24 @@ async def consume(ws, provider, token, write=publish):
             ) or (provider == "alor" and msg.get("httpCode") == 200):
                 confirmed = True
             row = decode(provider, msg, ids, datetime.now(timezone.utc))
-            if row and row["asof"] >= rows.get(row["ticker"], {}).get("asof", ""):
-                t = row["ticker"]
-                rows[t] = minutes.append(row, rows.get(t))
-                dirty = True
-                if first:
-                    print(
-                        "Получена первая свежая котировка",
-                        row["ticker"],
-                        row["asof"],
-                        flush=True,
-                    )
-                    first = False
+            confirmed = confirmed or row is not None
+        # A standby connection must not write either the heartbeat or minute bars.
+        if confirmed and admit is not None:
+            if not admit():
+                continue
+            admit = None
+        if row and row["asof"] >= rows.get(row["ticker"], {}).get("asof", ""):
+            t = row["ticker"]
+            rows[t] = minutes.append(row, rows.get(t))
+            dirty = True
+            if first:
+                print(
+                    "Получена первая свежая котировка",
+                    row["ticker"],
+                    row["asof"],
+                    flush=True,
+                )
+                first = False
         if (confirmed or rows) and time.monotonic() - sent >= (0.05 if dirty else 1):
             write(rows.copy())
             dirty = False
@@ -246,7 +253,7 @@ def refresh(secret, remember):
     return access, updated, lifetime
 
 
-async def run(provider, secret, *, remember=None, report=None):
+async def run(provider, secret, *, remember=None, report=None, admit=None):
     from websockets.asyncio.client import connect
     from websockets.exceptions import ConnectionClosed, InvalidStatus
 
@@ -255,7 +262,9 @@ async def run(provider, secret, *, remember=None, report=None):
             return exc
 
     def write(rows):
+        nonlocal published
         publish(rows)
+        published = True
         if report:
             report("connected")
 
@@ -264,6 +273,7 @@ async def run(provider, secret, *, remember=None, report=None):
     attempt = 0
     while True:
         started = time.monotonic()
+        published = False
         try:
             if time.monotonic() >= expiry:
                 access, secret, lifetime = await asyncio.to_thread(
@@ -286,7 +296,7 @@ async def run(provider, secret, *, remember=None, report=None):
                     flush=True,
                 )
                 await asyncio.wait_for(
-                    consume(ws, provider, access, write=write),
+                    consume(ws, provider, access, write=write, admit=admit),
                     timeout=None if provider == "alor" else expiry - time.monotonic(),
                 )
         except PermissionError:
@@ -297,7 +307,8 @@ async def run(provider, secret, *, remember=None, report=None):
         except (ConnectionClosed, TimeoutError, OSError, requests.RequestException):
             pass
         finally:
-            publish(None)
+            if published:
+                publish(None)
         if time.monotonic() - started > 60:
             attempt = 0
         attempt += 1
