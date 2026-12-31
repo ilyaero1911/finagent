@@ -211,3 +211,54 @@ def test_disposable_os_entry(tmp_path):
     finally:
         if isolated.configured():
             assert isolated.forget()
+
+
+def test_masked_paste_is_explicit_and_never_appends(monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No graphical session")
+    try:
+        root.withdraw()
+        # Only the test double may supply input. Prevent the interpreter from
+        # using either the native clipboard or the primary selection.
+        root.tk.eval(
+            "proc clipboard {args} {error blocked}; proc selection {args} {error blocked}"
+        )
+        calls = []
+        token = "example." + "a" * 2048
+
+        def clipboard(_):
+            calls.append(1)
+            return " " + token + "\r\n"
+
+        monkeypatch.setattr(tk.Misc, "clipboard_get", clipboard)
+        feedback = tk.StringVar(master=root)
+        entry, button = desktop_ui.token_field(root, feedback)
+        assert entry.cget("show") == "•" and not calls
+        button.invoke()
+        entry.event_generate("<<Paste>>")
+        assert calls == [1, 1] and entry.get() == token
+        assert "вставлен" in feedback.get() and token not in feedback.get()
+        for key in ("v", "Cyrillic_em"):
+            assert entry.bind(f"<Control-{key}>")
+            if root.tk.call("tk", "windowingsystem") == "aqua":
+                assert entry.bind(f"<Command-{key}>")
+        entry.configure(state="disabled")
+        button.invoke()
+        assert len(calls) == 2
+        entry.configure(state="normal")
+        monkeypatch.setattr(entry, "clipboard_get", lambda: "two words")
+        button.invoke()
+        assert entry.get() == token and "two words" not in feedback.get()
+
+        def unavailable():
+            raise tk.TclError("Private clipboard data")
+
+        monkeypatch.setattr(entry, "clipboard_get", unavailable)
+        button.invoke()
+        assert entry.get() == token and "Нет текста" in feedback.get()
+        assert "Private clipboard data" not in feedback.get()
+    finally:
+        root.destroy()

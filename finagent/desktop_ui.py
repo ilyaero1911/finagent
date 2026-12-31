@@ -51,12 +51,72 @@ def reconnect():
     return "Повторное подключение запущено."
 
 
+def paste_token(entry, feedback):
+    """Only invoked by an explicit paste gesture. Replace the entire token."""
+    import tkinter as tk
+
+    if entry.instate(["disabled"]):
+        return "break"
+    try:
+        value = entry.clipboard_get().strip()
+    except (tk.TclError, UnicodeError):
+        value = ""
+    if not value:
+        feedback.set("Нет текста для вставки. Скопируйте токен и нажмите «Вставить».")
+    elif not valid(value):
+        feedback.set(
+            "Текст не вставлен. Скопируйте только токен, без подписи и пробелов."
+        )
+    else:
+        entry.delete(0, "end")
+        entry.insert(0, value)
+        entry.icursor("end")
+        entry.xview_moveto(1)
+        entry.focus_set()
+        feedback.set("Токен вставлен. Содержимое скрыто.")
+    return "break"
+
+
+def token_field(box, feedback):
+    import tkinter as tk
+    from tkinter import ttk
+
+    entry = ttk.Entry(box, show="•", width=38, exportselection=False)
+    entry.grid(row=5, column=0, sticky="ew", ipady=4)
+
+    def paste(event=None):
+        return paste_token(entry, feedback)
+
+    button = ttk.Button(box, text="Вставить", command=paste)
+    button.grid(row=5, column=1, padx=(10, 0), sticky="ew")
+    menu = tk.Menu(entry, tearoff=False)
+    menu.add_command(label="Вставить токен", command=paste)
+
+    def popup(event):
+        if not entry.instate(["disabled"]):
+            menu.tk_popup(event.x_root, event.y_root)
+        return "break"
+
+    entry.bind("<Button-3>", popup)
+    entry.bind("<<Paste>>", paste)
+    entry.bind("<Shift-Insert>", paste)
+    modifiers = ["Control"]
+    if box.tk.call("tk", "windowingsystem") == "aqua":
+        modifiers.append("Command")
+        entry.bind("<Control-Button-1>", popup)
+        entry.bind("<Button-2>", popup)
+    for modifier in modifiers:
+        for key in ("v", "V", "Cyrillic_em", "Cyrillic_EM"):
+            entry.bind(f"<{modifier}-{key}>", paste)
+    return entry, button
+
+
 def settings():
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
 
     root = tk.Tk()
-    root.title("FinAgent  ·  Котировки Мосбиржи")
+    root.title("FinAgent  ·  Подключение БКС")
     root.resizable(False, False)
     box = ttk.Frame(root, padding=24)
     box.grid(sticky="nsew")
@@ -114,6 +174,7 @@ def settings():
             button.configure(state="normal" if configured and not busy else "disabled")
         select.configure(state="disabled" if configured or busy else "normal")
         entry.configure(state="disabled" if busy else "normal")
+        paste_button.configure(state="disabled" if busy else "normal")
         submit.configure(
             text="Заменить токен" if configured else "Сохранить и подключить",
             state="normal" if not busy and agreement.get() else "disabled",
@@ -148,6 +209,10 @@ def settings():
 
     def save():
         value = entry.get().strip()
+        if not valid(value):
+            notice.set("Введите или вставьте refresh-токен БКС без пробелов.")
+            entry.focus_set()
+            return
         entry.delete(0, "end")
         perform(configure, Path(location.get()), value, agreement.get())
 
@@ -169,8 +234,7 @@ def settings():
     label(2, textvariable=status)
     ttk.Separator(box).grid(row=3, columnspan=2, sticky="ew", pady=12)
     label(4, text="Refresh-токен БКС с правами «Только для чтения»")
-    entry = ttk.Entry(box, show="•", width=49, exportselection=False)
-    entry.grid(row=5, columnspan=2, sticky="ew", ipady=4)
+    entry, paste_button = token_field(box, notice)
     label(6, text="Зашифрованный файл на этом устройстве")
     path = ttk.Entry(box, textvariable=location, state="readonly", width=38)
     path.grid(row=7, column=0, sticky="ew", ipady=3)
