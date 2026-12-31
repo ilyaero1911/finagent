@@ -1,8 +1,13 @@
-.PHONY: setup serve test index evaluate market
+.PHONY: setup serve test index evaluate market desktop quotes
 setup:
-	python -m pip install -r requirements.txt
+	python -m pip install -r requirements-desktop.txt
 	cd web && npm ci && npm run build
+desktop:
+	python -m finagent.desktop open
+quotes:
+	python -m finagent.desktop setup
 serve:
+	@if [ -f .runtime/desktop/grant.json ]; then python -m finagent.desktop start; fi
 	python -m uvicorn finagent.api:app --host 127.0.0.1 --port 8765
 test:
 	python -m pytest -q

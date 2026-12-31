@@ -1,4 +1,4 @@
-"""Interactive read-only market session. Credentials live only in this process."""
+"""Read-only market session. Manual mode keeps credentials in memory."""
 
 import asyncio
 import getpass
@@ -34,14 +34,27 @@ def exchange(secret):
             allow_redirects=False,
             timeout=12,
         )
-        if r.status_code != 200:
+        if r.status_code in (400, 401, 403):
             raise PermissionError()
+        if r.status_code != 200:
+            raise requests.RequestException()
         result = r.json()
-        return (
-            result["access_token"],
-            result.get("refresh_token") or secret,
-            int(result["expires_in"]),
-        )
+        access = result["access_token"]
+        updated = result.get("refresh_token") or secret
+        lifetime = int(result["expires_in"])
+        if (
+            not all(
+                isinstance(t, str)
+                and t
+                and t.isascii()
+                and t.isprintable()
+                and " " not in t
+                for t in (access, updated)
+            )
+            or lifetime <= 0
+        ):
+            raise requests.RequestException()
+        return access, updated, lifetime
 
 
 def subscriptions(provider, token):
@@ -186,7 +199,10 @@ async def consume(ws, provider, token, write=publish):
     confirmed = False
     sent = 0
     first = True
+    deadline = time.monotonic() + 30
     while True:
+        if not (confirmed or rows) and time.monotonic() > deadline:
+            raise TimeoutError()
         try:
             raw = await asyncio.wait_for(ws.recv(), timeout=0.05 if dirty else 1)
         except asyncio.TimeoutError:
@@ -223,13 +239,25 @@ async def consume(ws, provider, token, write=publish):
             sent = time.monotonic()
 
 
-async def run(provider, secret):
+def refresh(secret, remember):
+    access, updated, lifetime = exchange(secret)
+    if remember and updated != secret:
+        remember(updated)
+    return access, updated, lifetime
+
+
+async def run(provider, secret, *, remember=None, report=None):
     from websockets.asyncio.client import connect
     from websockets.exceptions import ConnectionClosed, InvalidStatus
 
     class Direct(connect):
         def process_redirect(self, exc):
             return exc
+
+    def write(rows):
+        publish(rows)
+        if report:
+            report("connected")
 
     access = secret
     expiry = float("inf") if provider == "alor" else 0
@@ -238,7 +266,9 @@ async def run(provider, secret):
         started = time.monotonic()
         try:
             if time.monotonic() >= expiry:
-                access, secret, lifetime = await asyncio.to_thread(exchange, secret)
+                access, secret, lifetime = await asyncio.to_thread(
+                    refresh, secret, remember
+                )
                 expiry = time.monotonic() + max(30, lifetime - 120)
             headers = {"Authorization": "Bearer " + access} if provider == "bcs" else {}
             async with Direct(
@@ -256,7 +286,7 @@ async def run(provider, secret):
                     flush=True,
                 )
                 await asyncio.wait_for(
-                    consume(ws, provider, access),
+                    consume(ws, provider, access, write=write),
                     timeout=None if provider == "alor" else expiry - time.monotonic(),
                 )
         except PermissionError:
@@ -271,10 +301,12 @@ async def run(provider, secret):
         if time.monotonic() - started > 60:
             attempt = 0
         attempt += 1
-        if attempt > 6:
+        if attempt > 6 and not report:
             raise RuntimeError()
+        if report:
+            report("retry")
         print("Соединение прервано. Повторное подключение.", flush=True)
-        await asyncio.sleep(min(2 ** (attempt - 1), 30))
+        await asyncio.sleep(min(2 ** min(attempt - 1, 5), 30))
 
 
 if __name__ == "__main__":

@@ -32,6 +32,8 @@ make serve
 
 Open [the terminal](http://127.0.0.1:8765) or [OpenAPI](http://127.0.0.1:8765/docs). The snapshot, ratios, model results, comparisons, Markdown reports and print view work without external keys. [Tabler](https://tabler.io/admin-template) provides the light and dark themes, cards, buttons, forms and tables. [Apache ECharts](https://echarts.apache.org/) renders the interactive charts.
 
+**Optional automatic MOEX quotes.** [Set up a device-local encrypted file](docs/desktop.md) using a BCS read-only refresh token. Windows, macOS and Linux desktops use their native credential stores for the encryption key. Once enrolled, the desktop launcher starts a background feed. The browser only sees market data.
+
 **Explore the dashboard.** Press ⌘K or Ctrl+K to find a company. Select a metric to trace it to the annual report. Use the comparison view to sort issuers by margin, equity ratio, liquidity or revenue growth.
 
 Run `python scripts/market_snapshot.py` to enable daily MOEX candlesticks from the pinned TQBR archive. The script checks the archive against the risk experiment digest and keeps prices under `.cache/live/history`. The chart uses the date of the last archived session, independently of the selected fiscal year. Without candles the dashboard shows annual financials. The market tab reports quote freshness separately.

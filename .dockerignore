@@ -11,3 +11,5 @@ web/dist
 .runtime
 **/*.pem
 **/*.key
+
+**/*.finagent-key
