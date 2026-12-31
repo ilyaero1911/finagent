@@ -286,8 +286,15 @@ def test_masked_paste_is_explicit_and_never_appends(monkeypatch):
         feedback = tk.StringVar(master=root)
         entry, button = desktop_ui.token_field(root, feedback)
         assert entry.cget("show") == "•" and not calls
+        # Some Aqua releases discard synthetic events on withdrawn windows.
+        # Map at zero opacity before exercising the real virtual event binding.
+        root.attributes("-alpha", 0.0)
+        root.deiconify()
+        root.update()
         button.invoke()
+        assert calls == [1] and entry.get() == token
         entry.event_generate("<<Paste>>")
+        root.update()
         assert calls == [1, 1] and entry.get() == token
         assert "вставлен" in feedback.get() and token not in feedback.get()
         for key in ("v", "Cyrillic_em"):
