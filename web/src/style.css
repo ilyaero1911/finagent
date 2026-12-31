@@ -1769,3 +1769,22 @@ dialog.wide {
     display: none;
   }
 }
+.setup-help {
+  margin-top: 9px;
+}
+.setup-help .tools {
+  margin-top: 10px;
+  font-size: 12px;
+}
+.no-quotes:has(.trace) {
+  gap: 10px;
+}
+.no-quotes .samples-info {
+  margin: 0 0 4px;
+}
+.no-quotes:has(.trace) .waiting {
+  padding: 13px 15px;
+}
+.no-quotes:has(.trace) .trace {
+  height: 150px;
+}

@@ -161,10 +161,37 @@ def fetch(url):
     return response.content.decode("utf-8")
 
 
+def samples(ticker, row):
+    """Last observed day of delayed prices, never interpreted as an OHLC series."""
+    if ticker not in RU or row.get("source") != "InvestFunds · MOEX":
+        return []
+    at = row["asof"]
+    if "T" not in at:
+        return []
+    try:
+        stored = json.loads((LIVE / f"samples-{ticker}.json").read_bytes())
+        points = {ts: val for ts, val in stored if at[:10] == ts[:10] and ts < at}
+    except (OSError, ValueError, TypeError):
+        points = {}
+    points[at] = row["last"]
+    return [[ts, points[ts]] for ts in sorted(points)[-288:]]
+
+
+def observe(ticker, row):
+    values = samples(ticker, row)
+    if values:
+        save("samples-" + ticker, values)
+
+
 def merge(found):
     rows = snapshot()
     for key, row in found.items():
         if key not in rows or row["asof"] >= rows[key]["asof"]:
+            old = rows.get(key)
+            if not old or (old["asof"], old["last"]) != (row["asof"], row["last"]):
+                if old and old["asof"][:10] == row["asof"][:10]:
+                    observe(key, old)
+                observe(key, row)
             rows[key] = row
     save("quotes", rows)
 
@@ -215,7 +242,10 @@ def instrument(ticker, clock):
     if not live:
         row = snapshot().get(ticker)
         live = render(row, clock) if row else None
-    return dict(ticker=ticker, latest=live, bars=bars, connected=connected)
+    result = {"ticker": ticker, "latest": live, "bars": bars, "connected": connected}
+    if live and live["mode"] in ("delayed", "stale"):
+        result["samples"] = samples(ticker, live)
+    return result
 
 
 if __name__ == "__main__":

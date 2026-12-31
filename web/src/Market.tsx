@@ -169,7 +169,7 @@ function Trace({
                 type: "line",
                 data: rows.map((r) => r[2]),
                 smooth: intraday ? false : 0.16,
-                showSymbol: false,
+                showSymbol: intraday && rows.length <= 12,
                 symbol: "circle",
                 symbolSize: 8,
                 clip: false,
@@ -236,6 +236,7 @@ type Feed = {
   latest: Tick | null;
   bars: Candle[];
   connected: boolean;
+  samples?: [string, number][];
 };
 type Tape = { tick: Tick; bars: Candle[]; samples: Candle[] };
 function updateTape(old: Tape | undefined, tick: Tick, bars: Candle[]): Tape {
@@ -360,6 +361,18 @@ export default function Market({
   }, [tape, zoomLevel]);
   const intraday = view === "now" || (view === "auto" && !!tape);
   const rows = intraday ? liveRows : history;
+  const sampleKey = JSON.stringify(feed?.samples ?? []);
+  const delayed = useMemo<Candle[]>(
+    () =>
+      (JSON.parse(sampleKey) as [string, number][]).map(([time, price]) => [
+        time,
+        price,
+        price,
+        price,
+        price,
+      ]),
+    [sampleKey],
+  );
   const last = rows.at(-1);
   const nowButton = (
     <button
@@ -513,6 +526,15 @@ export default function Market({
               </small>
             </div>
           )}
+          {delayed.length > 1 && (
+            <>
+              <Trace rows={delayed} candles={false} theme={theme} intraday />
+              <small className="samples-info">
+                Снимки с задержкой · {delayed.length} за день · между точками
+                могут быть перерывы
+              </small>
+            </>
+          )}
           <div className="waiting">
             <Radio size={21} />
             <div>
@@ -528,8 +550,36 @@ export default function Market({
                   ? "Связь с терминалом потеряна. Повторяем подключение."
                   : feed?.connected
                     ? "График появится после первой свежей сделки на Мосбирже."
-                    : "На Mac откройте «Котировки-онлайн.command» и выберите брокера. График откроется после первой свежей сделки."}
+                    : "Откройте «Котировки-онлайн.command» на Mac. Поток включится с первой свежей сделкой."}
               </p>
+              {!feed?.connected && !lost && (
+                <details className="setup-help">
+                  <summary>Как получить доступ</summary>
+                  <p>
+                    В веб-кабинете БКС откройте «Профиль» → «Счета и тарифы» →
+                    нужный счёт → «Токены API». Выпустите токен «Только для
+                    чтения». Введите его в локальном окне подключения, выбрав 1.
+                    Для Алора выберите 2 и введите краткосрочный Access-токен
+                    боевого контура.
+                  </p>
+                  <div className="tools wrap">
+                    <a
+                      href="https://trade-api.bcs.ru/"
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      Инструкция БКС ↗
+                    </a>
+                    <a
+                      href="https://alor.dev/docs/api/usage/faq"
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      Инструкция Алора ↗
+                    </a>
+                  </div>
+                </details>
+              )}
             </div>
           </div>
         </div>

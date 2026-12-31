@@ -38,3 +38,31 @@ def test_cards_are_venue_checked():
         card("MGNT", text, clock)
     with pytest.raises(ValueError):
         card("PIKK", text.replace("Московская Биржа", "OTHER"), clock)
+
+
+def test_delayed_chart_keeps_one_day_and_no_live_label(tmp_path, monkeypatch):
+    from finagent import quotes, sources
+
+    monkeypatch.setattr(quotes, "LIVE", tmp_path)
+    monkeypatch.setattr(sources, "LIVE", tmp_path)
+    at = datetime(2026, 1, 1, 12, tzinfo=MSK)
+    for i, price in [(0, 44), (5, 47), (5, 49), (3, 50), (10, 46)]:
+        row = {
+            "ticker": "X5",
+            "source": "InvestFunds · MOEX",
+            "last": price,
+            "asof": (at + timedelta(minutes=i)).isoformat(),
+        }
+        quotes.merge({"X5": row})
+    chart = quotes.instrument("X5", at + timedelta(minutes=20))
+    assert [v for _, v in chart["samples"]] == [44, 49, 46]
+    assert not chart["bars"] and not chart["connected"]
+    assert chart["latest"]["mode"] == "delayed"
+    assert quotes.instrument("X5", at + timedelta(hours=2))["latest"]["mode"] == "stale"
+    assert quotes.samples("X5", {**row, "source": "other"}) == []
+    assert quotes.samples("X5", {**row, "asof": "2026-01-02"}) == []
+    next_day = (at + timedelta(days=1)).isoformat()
+    quotes.merge({"X5": {**row, "asof": next_day}})
+    assert quotes.instrument("X5", at + timedelta(days=1))["samples"] == [
+        [next_day, 46]
+    ]
