@@ -550,17 +550,21 @@ export default function Market({
                   ? "Связь с терминалом потеряна. Повторяем подключение."
                   : feed?.connected
                     ? "График появится после первой свежей сделки на Мосбирже."
-                    : "Откройте «Котировки-онлайн.command» на Mac. Поток включится с первой свежей сделкой."}
+                    : "Настройте БКС один раз. При следующих запусках FinAgent подключится автоматически."}
               </p>
               {!feed?.connected && !lost && (
                 <details className="setup-help">
-                  <summary>Как получить доступ</summary>
+                  <summary>Как подключить котировки</summary>
                   <p>
                     В веб-кабинете БКС откройте «Профиль» → «Счета и тарифы» →
                     нужный счёт → «Токены API». Выпустите токен «Только для
-                    чтения». Введите его в локальном окне подключения, выбрав 1.
-                    Для Алора выберите 2 и введите краткосрочный Access-токен
-                    боевого контура.
+                    чтения».
+                  </p>
+                  <p>
+                    Откройте «Котировки-онлайн.command» на Mac, Quotes.cmd в
+                    Windows или Quotes.command в Linux. Введите токен в локальном
+                    окне и разрешите доступ к зашифрованному файлу. Для Алора
+                    доступен ручной режим.
                   </p>
                   <div className="tools wrap">
                     <a
@@ -571,11 +575,11 @@ export default function Market({
                       Инструкция БКС ↗
                     </a>
                     <a
-                      href="https://alor.dev/docs/api/usage/faq"
+                      href="https://github.com/ilyaero1911/finagent/blob/main/docs/desktop.md"
                       rel="noreferrer"
                       target="_blank"
                     >
-                      Инструкция Алора ↗
+                      Настройка FinAgent ↗
                     </a>
                   </div>
                 </details>
