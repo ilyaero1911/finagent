@@ -96,7 +96,7 @@ The [market archive](https://github.com/vitalio1895/moex-candles/tree/fd2589ae22
 
 The HTTPS gateway routes reads across two API replicas. [Keycloak login](finagent/sso.py) uses authorization code with PKCE and Redis sessions. The quote worker reads [InvestFunds](https://investfunds.ru/stocks/) for private local viewing, preserving Moscow timestamps and flagging old prices. Quote coverage is separate from connectivity to the direct exchange endpoint.
 
-The [optional authenticated market session](docs/ru.md#котировки-от-брокера) supports BCS and Alor WebSocket subscriptions with per-symbol expiry. A valid broker entitlement is required. The default feed remains delayed.
+The [optional authenticated market session](docs/ru.md#котировки-от-брокера) uses BCS or Alor TQBR trade subscriptions. Choose **Сейчас** to view the 60-second price trace and minute candles for 15 minutes, one hour or four hours. The chart follows fresh trades automatically on first connection. Quote snapshots and the historical archive stay separate. A valid broker entitlement is required. The default feed remains delayed.
 
 The [failover drill](scripts/failover.py) stops one API replica at a time. The [encrypted backup check](scripts/encrypted.py) uses Restic to restore an actual snapshot into a temporary directory. Both replicas and backups share the same host. See [the operating guide](docs/ru.md#эксплуатация) for boundaries and credentials.
 

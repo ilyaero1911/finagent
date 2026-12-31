@@ -166,25 +166,40 @@ def quotes():
 
 
 @app.get("/api/quotes/events")
-async def events():
+async def events(ticker: str | None = None):
     import asyncio
+    from datetime import datetime, timezone
 
     from fastapi.responses import StreamingResponse
 
-    from .quotes import LIVE, board
+    from .quotes import LIVE, RU, board, instrument
+
+    if ticker is not None and ticker not in RU:
+        raise HTTPException(404, "Неизвестный тикер Мосбиржи")
 
     async def data():
         last = None
-        for n in range(600):
+        # Short sessions re-check authorization on reconnect. Signal a brief
+        # retry interval so browsers do not fall behind during the handoff.
+        yield "retry: 300\n\n"
+        previous = None
+        for n in range(1200):
             try:
                 revision = (LIVE / "broker.json").stat().st_mtime_ns
             except FileNotFoundError:
                 revision = 0
-            if revision != last or n % 10 == 0:
+            if revision != last or n % 20 == 0:
                 last = revision
-                payload = await asyncio.to_thread(board)
-                yield "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
-            await asyncio.sleep(0.1)
+                if ticker:
+                    payload = await asyncio.to_thread(
+                        instrument, ticker, datetime.now(timezone.utc)
+                    )
+                else:
+                    payload = await asyncio.to_thread(board)
+                if payload != previous or n % 20 == 0:
+                    previous = payload
+                    yield "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
+            await asyncio.sleep(0.05)
 
     return StreamingResponse(
         data(),

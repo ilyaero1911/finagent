@@ -79,23 +79,24 @@ def render(row, clock):
     )
 
 
-def broker(clock):
+def broker_state(clock):
     try:
         feed = json.loads((LIVE / "broker.json").read_bytes())
-        if (
-            not 0
-            <= (clock - datetime.fromisoformat(feed["heartbeat"])).total_seconds()
-            <= 4
-        ):
-            return {}
+        age = (clock - datetime.fromisoformat(feed["heartbeat"])).total_seconds()
+        if not 0 <= age <= 4 or feed.get("active") is False:
+            return {}, False
         fresh = {}
         for ticker, row in feed["items"].items():
             age = (clock - datetime.fromisoformat(row["asof"])).total_seconds()
             if ticker in RU and ticker == row["ticker"] and 0 <= age <= 10:
                 fresh[ticker] = dict(row, age_seconds=int(age), mode="stream")
-        return fresh
+        return fresh, bool(feed.get("active") or fresh)
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
-        return {}
+        return {}, False
+
+
+def broker(clock):
+    return broker_state(clock)[0]
 
 
 def board():
@@ -190,6 +191,31 @@ def refresh():
         flush=True,
     )
     return found
+
+
+def instrument(ticker, clock):
+    """Single-ticker SSE view. Never concatenate archived, delayed and live prices."""
+    if ticker not in RU:
+        raise ValueError("Unsupported ticker")
+    trades, connected = broker_state(clock)
+    live = trades.get(ticker)
+    bars = []
+    if live and live.get("bar") and live.get("time_kind") == "trade":
+        try:
+            stored = json.loads((LIVE / f"minutes-{ticker}.json").read_bytes())
+            if stored["session"] == live["session"]:
+                bars = [
+                    b
+                    for b in stored["bars"][-239:]
+                    if b[0][:10] == live["bar"][0][:10] and b[0] < live["bar"][0]
+                ]
+        except (OSError, ValueError, TypeError, KeyError, IndexError):
+            pass
+        bars.append(live["bar"])
+    if not live:
+        row = snapshot().get(ticker)
+        live = render(row, clock) if row else None
+    return dict(ticker=ticker, latest=live, bars=bars, connected=connected)
 
 
 if __name__ == "__main__":

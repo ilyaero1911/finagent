@@ -4,11 +4,13 @@ import asyncio
 import getpass
 import json
 import math
+import ssl
 import sys
 import time
 import uuid
 from datetime import datetime, timezone
 
+import certifi
 import requests
 
 from .quotes import MSK
@@ -49,7 +51,7 @@ def subscriptions(provider, token):
                 None,
                 dict(
                     subscribeType=0,
-                    dataType=3,
+                    dataType=2,
                     instruments=[dict(ticker=k, classCode="TQBR") for k in sorted(RU)],
                 ),
             )
@@ -58,11 +60,12 @@ def subscriptions(provider, token):
         (
             t,
             dict(
-                opcode="QuotesSubscribe",
+                opcode="AllTradesGetAndSubscribe",
                 exchange="MOEX",
                 code=t,
                 instrumentGroup="TQBR",
-                frequency=25,
+                depth=1,
+                includeVirtualTrades=False,
                 format="Simple",
                 guid=str(uuid.uuid4()),
                 token=token,
@@ -74,26 +77,45 @@ def subscriptions(provider, token):
 
 def decode(provider, msg, ids, clock):
     try:
+        field = "trade"
         if provider == "bcs":
             t = msg["ticker"]
-            if (
-                msg["responseType"] != "Quotes"
-                or msg["classCode"] != "TQBR"
-                or msg.get("currency") != "RUB"
-                or msg.get("securityTradingStatus") != 17
-            ):
+            if msg["classCode"] != "TQBR":
                 return
             stamp = datetime.fromisoformat(msg["dateTime"])
-            price = msg["last"]
-            field = "quote"
-        else:
+            if msg["responseType"] == "LastTrades":
+                price = msg["price"]
+            elif (
+                msg["responseType"] == "Quotes"
+                and msg.get("currency") == "RUB"
+                and msg.get("securityTradingStatus") == 17
+            ):
+                price, field = msg["last"], "quote"
+            else:
+                return
+        elif provider == "alor":
             data = msg["data"]
             t = data["symbol"]
-            if ids.get(msg["guid"]) != t or data["exchange"] != "MOEX":
+            if not t or ids.get(msg["guid"]) != t:
                 return
-            price = data["last_price"]
-            stamp = datetime.fromtimestamp(data["last_price_timestamp"], timezone.utc)
-            field = "trade"
+            if "timestamp" in data:
+                if (
+                    data["board"] != "TQBR"
+                    or data.get("exchange", "MOEX") != "MOEX"
+                    or data.get("existing", False)
+                ):
+                    return
+                price = data["price"]
+                stamp = datetime.fromtimestamp(data["timestamp"] / 1000, timezone.utc)
+            elif data["exchange"] == "MOEX":
+                price = data["last_price"]
+                stamp = datetime.fromtimestamp(
+                    data["last_price_timestamp"], timezone.utc
+                )
+            else:
+                return
+        else:
+            return
         if (
             t not in RU
             or type(price) not in (float, int)
@@ -119,7 +141,35 @@ def decode(provider, msg, ids, clock):
 
 
 def publish(rows):
-    save("broker", dict(heartbeat=now(), items=rows))
+    save("broker", dict(heartbeat=now(), items=rows or {}, active=rows is not None))
+
+
+class Minutes:
+    """Keep the forming bar with the quote and checkpoint completed bars separately."""
+
+    def __init__(self, checkpoint=save):
+        self.session = uuid.uuid4().hex
+        self.completed = {}
+        self.checkpoint = checkpoint
+
+    def append(self, row, previous):
+        ticker, price = row["ticker"], row["last"]
+        minute = row["asof"][:16]
+        old = (previous or {}).get("bar")
+        if old and minute == old[0]:
+            bar = [minute, old[1], price, min(price, old[3]), max(price, old[4])]
+        else:
+            bar = [minute, price, price, price, price]
+            if old and old[0][:10] == minute[:10]:
+                bars = self.completed.setdefault(ticker, [])
+                bars.append(old)
+                del bars[:-239]
+                self.checkpoint(
+                    "minutes-" + ticker, dict(session=self.session, bars=bars)
+                )
+            else:
+                self.completed[ticker] = []
+        return dict(row, session=self.session, bar=bar)
 
 
 async def consume(ws, provider, token, write=publish):
@@ -131,20 +181,34 @@ async def consume(ws, provider, token, write=publish):
         if ticker:
             await asyncio.sleep(0.05)
     rows = {}
+    minutes = Minutes()
+    dirty = False
+    confirmed = False
     sent = 0
     first = True
     while True:
         try:
-            raw = await asyncio.wait_for(ws.recv(), timeout=1)
+            raw = await asyncio.wait_for(ws.recv(), timeout=0.05 if dirty else 1)
         except asyncio.TimeoutError:
             raw = None
         if raw:
             msg = json.loads(raw)
-            if msg.get("httpCode") in (401, 403):
+            if msg.get("httpCode") in (401, 403) or any(
+                err.get("code") == "UNAUTHORIZED" for err in msg.get("errors") or []
+            ):
                 raise PermissionError()
+            if (
+                provider == "bcs"
+                and msg.get("responseType") == "LastTradesSuccess"
+                and msg.get("classCode") == "TQBR"
+                and msg.get("ticker") in RU
+            ) or (provider == "alor" and msg.get("httpCode") == 200):
+                confirmed = True
             row = decode(provider, msg, ids, datetime.now(timezone.utc))
             if row and row["asof"] >= rows.get(row["ticker"], {}).get("asof", ""):
-                rows[row["ticker"]] = row
+                t = row["ticker"]
+                rows[t] = minutes.append(row, rows.get(t))
+                dirty = True
                 if first:
                     print(
                         "Получена первая свежая котировка",
@@ -153,8 +217,9 @@ async def consume(ws, provider, token, write=publish):
                         flush=True,
                     )
                     first = False
-        if time.monotonic() - sent >= 0.1:
+        if (confirmed or rows) and time.monotonic() - sent >= (0.05 if dirty else 1):
             write(rows.copy())
+            dirty = False
             sent = time.monotonic()
 
 
@@ -168,7 +233,9 @@ async def run(provider, secret):
 
     access = secret
     expiry = float("inf") if provider == "alor" else 0
-    for attempt in range(6):
+    attempt = 0
+    while True:
+        started = time.monotonic()
         try:
             if time.monotonic() >= expiry:
                 access, secret, lifetime = await asyncio.to_thread(exchange, secret)
@@ -177,6 +244,7 @@ async def run(provider, secret):
             async with Direct(
                 BCS if provider == "bcs" else ALOR,
                 additional_headers=headers,
+                ssl=ssl.create_default_context(cafile=certifi.where()),
                 proxy=None,
                 open_timeout=12,
                 close_timeout=2,
@@ -199,10 +267,14 @@ async def run(provider, secret):
         except (ConnectionClosed, TimeoutError, OSError, requests.RequestException):
             pass
         finally:
-            publish({})
+            publish(None)
+        if time.monotonic() - started > 60:
+            attempt = 0
+        attempt += 1
+        if attempt > 6:
+            raise RuntimeError()
         print("Соединение прервано. Повторное подключение.", flush=True)
-        await asyncio.sleep(min(2**attempt, 30))
-    raise RuntimeError()
+        await asyncio.sleep(min(2 ** (attempt - 1), 30))
 
 
 if __name__ == "__main__":

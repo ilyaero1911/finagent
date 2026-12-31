@@ -13,6 +13,7 @@ import {
   ChartSpline,
   Maximize2,
   Archive,
+  Radio,
   ArrowUpRight,
 } from "lucide-react";
 import { Delta, fmt, Modal, Segments } from "./ui";
@@ -39,14 +40,18 @@ function periodFrom(end: string, months: number) {
 }
 function Trace({
   rows,
+  intraday,
   theme,
   candles,
 }: {
   rows: Candle[];
+  intraday: boolean;
   theme: string;
   candles: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const display = useRef<() => void>(() => {});
+  const current = useRef(rows);
   useEffect(() => {
     const node = ref.current!;
     const chart = init(node, undefined, { renderer: "svg" });
@@ -65,10 +70,22 @@ function Trace({
       timeZone: "UTC",
     });
     function configure() {
+      const rows = current.current;
+      const showMillis =
+        intraday &&
+        rows[0][0].length > 16 &&
+        Date.parse(rows.at(-1)![0]) - Date.parse(rows[0][0]) < 8000;
+      const label = (d: string) =>
+        intraday
+          ? showMillis
+            ? d.slice(14, 23)
+            : d.slice(11, d.length > 16 ? 19 : 16)
+          : date(d);
       const count = node.clientWidth < 480 ? 4 : 7;
       const interval = Math.max(1, Math.ceil((rows.length - 1) / (count - 1)));
       chart.setOption({
-        animation: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+        animation:
+          !intraday && !matchMedia("(prefers-reduced-motion: reduce)").matches,
         animationDuration: 420,
         animationEasing: "cubicOut",
         textStyle: { fontFamily: "Inter Variable, sans-serif" },
@@ -86,7 +103,7 @@ function Trace({
             if (!params?.length) return "";
             const [d, o, c, l, h] = rows[params[0].dataIndex];
             return (
-              date(d) +
+              (intraday && d.length > 16 ? d.slice(11, 23) : label(d)) +
               "\n" +
               (candles
                 ? [
@@ -103,7 +120,7 @@ function Trace({
         xAxis: {
           data: rows.map((r) => r[0]),
           type: "category",
-          boundaryGap: candles,
+          boundaryGap: candles || rows.length === 1,
           axisLine: { show: false },
           axisTick: { show: false },
           axisLabel: {
@@ -114,10 +131,12 @@ function Trace({
             interval: interval - 1,
             showMaxLabel: true,
             formatter: (day: string) =>
-              (rows.length > 300 ? long : short)
-                .format(new Date(day))
-                .replaceAll(".", "")
-                .replace(" г", ""),
+              intraday
+                ? label(day)
+                : (rows.length > 300 ? long : short)
+                    .format(new Date(day))
+                    .replaceAll(".", "")
+                    .replace(" г", ""),
           },
         },
         yAxis: {
@@ -137,6 +156,7 @@ function Trace({
           candles
             ? {
                 type: "candlestick",
+                barMaxWidth: 22,
                 data: rows.map((r) => r.slice(1)),
                 itemStyle: {
                   color: "#0bb084",
@@ -148,7 +168,7 @@ function Trace({
             : {
                 type: "line",
                 data: rows.map((r) => r[2]),
-                smooth: 0.16,
+                smooth: intraday ? false : 0.16,
                 showSymbol: false,
                 symbol: "circle",
                 symbolSize: 8,
@@ -178,24 +198,127 @@ function Trace({
         ],
       });
     }
-    configure();
+    display.current = configure;
     return watchSize(chart, configure);
-  }, [theme, candles, rows]);
+  }, [theme, candles, intraday]);
+  useEffect(() => {
+    current.current = rows;
+    display.current();
+  }, [theme, candles, intraday, rows]);
   return (
     <div
       ref={ref}
       className="trace"
       role="img"
       aria-label={
-        (candles ? "Свечи" : "Цены закрытия") +
+        (candles ? "Свечи" : intraday ? "Цены сделок" : "Цены закрытия") +
         " с " +
-        date(rows[0][0]) +
+        (intraday ? rows[0][0].slice(11, 19) : date(rows[0][0])) +
         " по " +
-        date(rows.at(-1)![0])
+        (intraday ? rows.at(-1)![0].slice(11, 19) : date(rows.at(-1)![0]))
       }
     />
   );
 }
+type Tick = {
+  ticker: string;
+  source: string;
+  asof: string;
+  last: number;
+  age_seconds?: number;
+  lag_ms?: number;
+  mode: string;
+  time_kind?: string;
+  session?: string;
+};
+type Feed = {
+  ticker: string;
+  latest: Tick | null;
+  bars: Candle[];
+  connected: boolean;
+};
+type Tape = { tick: Tick; bars: Candle[]; samples: Candle[] };
+function updateTape(old: Tape | undefined, tick: Tick, bars: Candle[]): Tape {
+  const same =
+    old &&
+    old.tick.session === tick.session &&
+    old.tick.asof.slice(0, 10) === tick.asof.slice(0, 10);
+  if (
+    same &&
+    old.tick.asof === tick.asof &&
+    old.tick.last === tick.last &&
+    JSON.stringify(old.bars.at(-1)) === JSON.stringify(bars.at(-1))
+  )
+    return old;
+  const cutoff = Date.parse(tick.asof) - 60000;
+  const samples = same
+    ? old.samples
+        .filter((r) => r[0] !== tick.asof && Date.parse(r[0]) > cutoff)
+        .slice(-1199)
+    : [];
+  samples.push([tick.asof, tick.last, tick.last, tick.last, tick.last]);
+  return { tick, bars, samples };
+}
+
+function useTape(ticker: string) {
+  const [feed, update] = useState<Feed>(),
+    [tape, record] = useState<Tape>(),
+    [lost, offline] = useState(false);
+  useEffect(() => {
+    let received = Date.now();
+    const events = new EventSource(
+      "/api/quotes/events?ticker=" + encodeURIComponent(ticker),
+    );
+    const stop = () => {
+      offline(true);
+      update(undefined);
+    };
+    events.onmessage = (e) => {
+      let next: Feed;
+      try {
+        next = JSON.parse(e.data);
+      } catch {
+        stop();
+        return;
+      }
+      if (
+        next.ticker !== ticker ||
+        !Array.isArray(next.bars) ||
+        (next.latest && next.latest.ticker !== ticker)
+      )
+        return;
+      received = Date.now();
+      offline(false);
+      update(next);
+      const tick = next.latest;
+      if (
+        tick?.mode === "stream" &&
+        tick.time_kind === "trade" &&
+        next.bars.length
+      ) {
+        record((old) => updateTape(old, tick, next.bars));
+      }
+    };
+    events.onerror = () => {
+      if (events.readyState === EventSource.CLOSED) stop();
+    };
+    const check = setInterval(() => {
+      if (Date.now() - received > 3500) stop();
+    }, 500);
+    return () => {
+      clearInterval(check);
+      events.close();
+    };
+  }, [ticker]);
+  const fresh = !!(
+    feed?.latest?.mode === "stream" &&
+    feed.latest.time_kind === "trade" &&
+    feed.bars.length &&
+    !lost
+  );
+  return { feed, tape, fresh, lost };
+}
+
 export default function Market({
   ticker,
   theme,
@@ -211,6 +334,10 @@ export default function Market({
     [months, period] = useState("6"),
     [mode, change] = useState("curve"),
     [big, expand] = useState(false);
+  const [view, choose] = useState<"auto" | "archive" | "now">("auto");
+  const { feed, tape, fresh, lost } = useTape(ticker);
+  const [span, zoom] = useState("ticks");
+  const zoomLevel = span === "ticks" && mode === "bar" ? "15" : span;
   useEffect(() => {
     const cancel = new AbortController();
     fetch("/api/history/" + ticker, { signal: cancel.signal })
@@ -221,8 +348,30 @@ export default function Market({
       });
     return () => cancel.abort();
   }, [ticker]);
-  const rows = useMemoRows(data, months);
-  if (!data)
+  const history = useMemoRows(data, months);
+  const liveRows = useMemo(() => {
+    if (!tape) return [];
+    if (zoomLevel === "ticks") return tape.samples;
+    const end = Date.parse(tape.bars.at(-1)![0] + ":00+03:00");
+    return tape.bars.filter(
+      (row) =>
+        end - Date.parse(row[0] + ":00+03:00") < Number(zoomLevel) * 60000,
+    );
+  }, [tape, zoomLevel]);
+  const intraday = view === "now" || (view === "auto" && !!tape);
+  const rows = intraday ? liveRows : history;
+  const last = rows.at(-1);
+  const nowButton = (
+    <button
+      className={"now-button" + (fresh ? " on" : "")}
+      aria-pressed={intraday}
+      onClick={() => choose(intraday ? "archive" : "now")}
+    >
+      <Radio size={15} />
+      {intraday ? (data?.length ? "Архив" : "Отчёты") : "Сейчас"}
+    </button>
+  );
+  if (!intraday && !data)
     return (
       <article className="card center">
         <span
@@ -232,36 +381,41 @@ export default function Market({
         />
       </article>
     );
-  if (!data.length) return <>{fallback}</>;
-  if (rows.length < 2)
+  if (!intraday && !data?.length)
     return (
-      <article className="card">
-        <h2>Динамика акций</h2>
-        <p>За этот период недостаточно торговых сессий.</p>
-        <button className="btn" onClick={() => period("0")}>
-          Весь архив
-        </button>
-      </article>
+      <div className="no-archive">
+        {fallback}
+        <div className="between">
+          <small>Дневной архив {ticker} недоступен</small>
+          {nowButton}
+        </div>
+      </div>
     );
-  const last = rows.at(-1)!;
-  const delta = (last[2] / rows[0][2] - 1) * 100;
+  const latest = feed?.latest;
+  const clockText = (at: string) =>
+    date(at.slice(0, 10)) +
+    (at.includes("T") ? " · " + at.slice(11, 19) + " МСК" : "");
+  const first = rows[0]?.[intraday ? 1 : 2];
   const content = (wide: boolean) => (
     <>
-      <div className="between">
+      <div className="between market-head">
         <h2>
-          {wide ? ticker : "Динамика акций"}{" "}
+          {wide ? ticker : "Динамика акций"}
           <span className="symbol">{wide ? "MOEX" : ticker}</span>
         </h2>
         <div className="tools">
-          <Segments
-            label="Вид графика"
-            items={[
-              ["curve", <ChartSpline aria-label="Линия" size={18} />],
-              ["bar", <ChartCandlestick aria-label="Свечи" size={18} />],
-            ]}
-            value={mode}
-            change={change}
-          />
+          {nowButton}
+          {last && (
+            <Segments
+              label="Вид графика"
+              items={[
+                ["curve", <ChartSpline aria-label="Линия" size={18} />],
+                ["bar", <ChartCandlestick aria-label="Свечи" size={18} />],
+              ]}
+              value={mode}
+              change={change}
+            />
+          )}
           {!wide && (
             <button
               className="iconbtn outline"
@@ -273,38 +427,132 @@ export default function Market({
           )}
         </div>
       </div>
-      <div className="between timeline">
-        <div
-          className="market-value"
-          title={
-            "Цена закрытия и изменение с " +
-            date(rows[0][0]) +
-            " по " +
-            date(last[0])
-          }
-        >
-          <b>{fmt(last[2], 4)} ₽</b>
-          <Delta value={delta} />
+      {last ? (
+        <>
+          <div className="between timeline">
+            <div
+              className="market-value"
+              title={
+                intraday
+                  ? "Изменение с начала выбранного участка потока"
+                  : "Цена закрытия и изменение с " +
+                    date(rows[0][0]) +
+                    " по " +
+                    date(last[0])
+              }
+            >
+              <b>{fmt(last[2], 4)} ₽</b>
+              <Delta value={(last[2] / first - 1) * 100} />
+            </div>
+            {intraday ? (
+              <Segments
+                label="Глубина потока"
+                value={zoomLevel}
+                change={(value) => {
+                  if (value === "ticks") change("curve");
+                  zoom(value);
+                }}
+                items={[
+                  ["ticks", "60 с"],
+                  ["15", "15 мин"],
+                  ["60", "1 ч"],
+                  ["240", "4 ч"],
+                ]}
+              />
+            ) : (
+              <Segments
+                label="Период графика"
+                value={months}
+                change={period}
+                items={[
+                  ["1", "1М"],
+                  ["3", "3М"],
+                  ["6", "6М"],
+                  ["12", "1Г"],
+                  ["0", "Всё"],
+                ]}
+              />
+            )}
+          </div>
+          {intraday && (
+            <div className="between tape-head">
+              <span className={"delta " + (fresh ? "gain" : "flat")}>
+                {fresh ? "В эфире" : lost ? "Связь потеряна" : "Пауза"} ·{" "}
+                {tape?.tick.source}
+              </span>
+              <small>
+                {fresh
+                  ? "Сделка " + clockText(tape!.tick.asof)
+                  : "Последняя сделка " + clockText(tape!.tick.asof)}
+              </small>
+            </div>
+          )}
+          <Trace
+            rows={rows}
+            candles={mode === "bar"}
+            theme={theme}
+            intraday={intraday}
+          />
+        </>
+      ) : (
+        <div className="no-quotes">
+          {latest && (
+            <div>
+              <div className="market-value">
+                <b>{fmt(latest.last, 4)} ₽</b>
+                <span className="delta flat">
+                  {latest.mode === "stale"
+                    ? "Устарела"
+                    : latest.mode === "delayed"
+                      ? "С задержкой"
+                      : "Котировка"}
+                </span>
+              </div>
+              <small>
+                {latest.source} · {clockText(latest.asof)}
+              </small>
+            </div>
+          )}
+          <div className="waiting">
+            <Radio size={21} />
+            <div>
+              <b>
+                {lost
+                  ? "Переподключение к FinAgent"
+                  : feed?.connected
+                    ? "Ожидание сделок " + ticker
+                    : "Подключите поток сделок"}
+              </b>
+              <p>
+                {lost
+                  ? "Связь с терминалом потеряна. Повторяем подключение."
+                  : feed?.connected
+                    ? "График появится после первой свежей сделки на Мосбирже."
+                    : "На Mac откройте «Котировки-онлайн.command» и выберите брокера. График откроется после первой свежей сделки."}
+              </p>
+            </div>
+          </div>
         </div>
-        <Segments
-          label="Период графика"
-          value={months}
-          change={period}
-          items={[
-            ["1", "1М"],
-            ["3", "3М"],
-            ["6", "6М"],
-            ["12", "1Г"],
-            ["0", "Всё"],
-          ]}
-        />
-      </div>
-      <Trace rows={rows} candles={mode === "bar"} theme={theme} />
+      )}
       <div className="between chart-foot">
-        <span>
-          <Archive size={14} />
-          Архив MOEX · {date(last[0])}
-        </span>
+        {intraday ? (
+          <span>
+            {fresh
+              ? (zoomLevel === "ticks"
+                  ? "Цены · до сервера "
+                  : "1 мин · до сервера ") +
+                fmt(tape!.tick.lag_ms ?? 0, 0) +
+                " мс"
+              : tape
+                ? "Нет свежих сделок"
+                : "MOEX · TQBR"}
+          </span>
+        ) : (
+          <span>
+            <Archive size={14} />
+            Архив MOEX · {date(last![0])}
+          </span>
+        )}
         <button className="linklike" onClick={onMarket}>
           Котировки <ArrowUpRight size={15} />
         </button>
@@ -312,7 +560,7 @@ export default function Market({
     </>
   );
   return (
-    <article className="card market">
+    <article className={"card market" + (intraday ? " intraday" : "")}>
       {content(false)}
       {big && (
         <Modal wide title="Динамика акций" onClose={() => expand(false)}>
@@ -322,7 +570,6 @@ export default function Market({
     </article>
   );
 }
-
 function useMemoRows(data: Candle[] | undefined, months: string) {
   return useMemo(() => {
     if (!data?.length) return [];
