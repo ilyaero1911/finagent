@@ -1,6 +1,6 @@
 # FinAgent · Moscow Exchange research
 
-[Студия MOEX](docs/studio.md) · [Компании и мониторинг](docs/enterprise.md) · [Русская документация](docs/ru.md) · [Experiments](notebooks/research.ipynb) · [API](finagent/api.py) · [Interface credits](web/NOTICE.md) · [CI](https://github.com/ilyaero1911/finagent/actions)
+[Локальный AI и Kubernetes](docs/intelligence.md) · [Студия MOEX](docs/studio.md) · [Компании и мониторинг](docs/enterprise.md) · [Русская документация](docs/ru.md) · [Experiments](notebooks/research.ipynb) · [API](finagent/api.py) · [Interface credits](web/NOTICE.md) · [CI](https://github.com/ilyaero1911/finagent/actions)
 
 **Why does X5 have two different 2025 revenue figures?** The consolidated [IFRS statement, PDF page 10](https://www.x5.ru/wp-content/uploads/2026/03/auditorskoe-zaklyuchenie-i-finansovaya-otchetnost_pao-kcz-iks-5_2025.pdf#page=10) reports RUB 4,642.034 billion. [Russian statutory accounts, line 2110](https://bo.nalog.gov.ru/organizations-card/12485548) show RUB 85.662 billion for the parent entity. Both figures are correct for their respective reporting scopes.
 
@@ -12,7 +12,7 @@ FinAgent keeps issuer, fiscal year, scope, currency and evidence together. Ask *
 |---|---|
 | Russian Federal Tax Service, GIR BO | 46 annual RAS records across 12 legal entities, 2021–2025 with gaps |
 | Consolidated IFRS | X5 and Yandex, FY 2023–2025 |
-| Delayed and broker quotes | 32 MOEX tickers, subject to availability |
+| Market data | 32-symbol base list, expanded TQBR universe with authenticated BCS data |
 | Market risk experiment | 30 TQBR securities, 26,602 daily observations after feature engineering |
 | Financial statements | 52 annual records across 12 Russian issuers and four IFRS PDFs |
 

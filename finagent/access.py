@@ -149,6 +149,7 @@ async def authorize(request, call_next):
     ):
         response = JSONResponse({"detail": "Forbidden"}, 403)
     else:
+        request.state.principal=who
         response = await call_next(request)
     if (
         (path.startswith("/api/studio/") and request.method == "POST")

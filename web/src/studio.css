@@ -25,7 +25,7 @@
 }
 .stabs {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 7px;
 }
 .stabs button,
@@ -267,7 +267,7 @@
 }
 @media (max-width: 1120px) {
   .stabs {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
   .stabs button {
     height: 42px;
@@ -364,4 +364,90 @@
 }
 .top .shell {
   gap: 12px;
+}
+.studio summary {
+  cursor: pointer;
+}
+.studio details.scard {
+  display: block;
+}
+.studio details.scard[open] > * + * {
+  margin-top: 20px;
+}
+.studio .ai-panel {
+  background:
+    linear-gradient(125deg, var(--tint), transparent 50%), var(--paper);
+}
+.studio .ai-panel textarea {
+  font: inherit;
+  resize: vertical;
+  min-height: 110px;
+  width: 100%;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 17px;
+}
+.ai-check {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  gap: 8px;
+}
+.studio .ai-check input[type="checkbox"] {
+  height: 18px;
+  width: 18px;
+  accent-color: #6747d9;
+}
+.ai-panel label {
+  font-size: 13px;
+}
+.ai-panel fieldset label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio .ai-panel fieldset input,
+.studio .ai-panel select,
+.ai-panel meter {
+  width: 100%;
+}
+.studio .ai-panel .sbar select {
+  width: auto;
+}
+.ai-range {
+  height: 12px;
+  border-radius: 20px;
+  background: var(--soft);
+  position: relative;
+}
+.ai-range:before,
+.ai-range i {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  height: 20px;
+  width: 2px;
+  background: var(--muted);
+}
+.ai-range i {
+  background: var(--ink);
+  width: 5px;
+  border-radius: 6px;
+}
+.ai-range span {
+  position: absolute;
+  height: 100%;
+  background: linear-gradient(90deg, #d88586, #a190e9, #2eb997);
+  border-radius: 20px;
+}
+@media (min-width: 1121px) and (max-width: 1310px) {
+  .stabs button {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 4px;
+  }
 }

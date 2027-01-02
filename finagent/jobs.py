@@ -45,6 +45,18 @@ def track():
         for name in ("models", "brier", "bars", "firms", "statements", "better"):
             if data.get(name) is not None:
                 scores["tqbr_" + name] = data[name]
+        tft = saved("tft", {})
+        for h, row in tft.get("horizons", {}).items():
+            for metric in ("loss", "base", "coverage"):
+                scores[f"tft_{h}_{metric}"] = row[metric]
+        news = saved("semantic-news", {})
+        scores["sentiment_titles"] = len(news.get("items", {}))
+        scores["sentiment_consensus"] = sum(
+            bool(v["consensus"]) for v in news.get("items", {}).values()
+        )
+        distress = read("finagent/distress.json")
+        for name, value in distress["metrics"].items():
+            scores["distress_" + name] = value
         panel = saved("panel", {})
         for i, fold in enumerate(panel.get("folds", [])):
             for name, m in fold["metrics"].items():
@@ -63,6 +75,12 @@ def track():
                     for k, v in scores.items()
                 ],
                 params=[
+                    dict(key="tft_revision", value=tft.get("revision", "unavailable")),
+                    dict(key="distress_version", value=distress["version"]),
+                    *[
+                        dict(key="sentiment_" + k, value=v)
+                        for k, v in news.get("revisions", {}).items()
+                    ],
                     dict(key="market_revision", value=risk["revision"]),
                     dict(
                         key="panel_revision", value=panel.get("revision", "unavailable")

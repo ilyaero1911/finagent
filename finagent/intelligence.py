@@ -10,6 +10,10 @@ from urllib.parse import urlparse
 import numpy as np
 
 from . import research
+from .finance import read as dataset
+from .sentiment import key as digest
+
+HOLDINGS = dataset("data/ownership.json")
 from .filings import read
 from .quotes import MSK
 from .sources import now, save
@@ -56,6 +60,8 @@ def technical(path, revision):
 
 def scan():
     ml = read("panel", {})
+    tft = read("tft", {})
+    ml["tft"] = {k: v for k, v in tft.items() if k != "scores"}
     ml["annual"] = read("annual-models", {}).get("items", {})
     items = []
     today = datetime.now(MSK).date()
@@ -89,7 +95,12 @@ def scan():
                     old=today.year - r["year"] > 2,
                 )
             )
-        items.append(dict(**meta, quote=q, stale=stale, score=score, accounts=groups))
+        band = tft.get("scores", {}).get(t)
+        if stale or not band or band["day"] != q["day"] or tft["loss"] >= tft["base"]:
+            band = None
+        items.append(
+            dict(**meta, quote=q, stale=stale, score=score, accounts=groups, tft=band)
+        )
     return dict(
         at=now(), items=items, model={k: v for k, v in ml.items() if k != "scores"}
     )
@@ -142,6 +153,7 @@ def classify(title):
 def news():
     from .portfolio import prices
 
+    semantic = read("semantic-news", {}).get("items", {})
     aliases = {
         "т-технологии": "T",
         "тмк": "TRMK",
@@ -215,6 +227,7 @@ def news():
                 url=url,
                 day=day,
                 source=urlparse(url).hostname,
+                nlp=semantic.get(digest(title)),
                 topic=topic,
                 tone=tone,
                 tickers=sorted(tags),

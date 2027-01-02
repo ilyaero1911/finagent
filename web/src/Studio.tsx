@@ -26,6 +26,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { Copilot, Distress, Sentiment, Tft } from "./Intelligence";
 import "./studio.css";
 use([
   GraphChart,
@@ -1041,6 +1042,7 @@ function Warnings({ items, open }: any) {
     );
   return (
     <>
+      <Distress />
       <div className="sbar">
         <input
           placeholder="Тикер или сигнал"
@@ -1100,6 +1102,8 @@ function Models({ items, model: m, code, pick }: any) {
   if (!m.folds)
     return (
       <section className="scard">
+        <Picker items={items} value={code} change={pick} />
+        <Tft m={m.tft} x={x} />
         Обучите локальные модели командой python -m finagent.panel в окружении
         лаборатории.
       </section>
@@ -1134,6 +1138,7 @@ function Models({ items, model: m, code, pick }: any) {
           detail="Рыночные признаки"
         />
       </div>
+      <Tft m={m.tft} x={x} />
       <section className="scard">
         <h2>Сравнение моделей</h2>
         <div className="stable">
@@ -1584,8 +1589,10 @@ function News({ open }: any) {
         <small>{list.length} событий</small>
       </div>
       <p>
-        Темы и тон определяются по ключевым словам заголовка. Изменение цены
-        между закрытиями до и после даты публикации не доказывает влияния
+        RuBERT читает заголовки по-русски, FinBERT получает машинный перевод.
+        Для общей оценки обе модели должны выбрать один класс с уверенностью от
+        60%. Темы и резервная оценка тона определяются по словарю. Изменение
+        цены между закрытиями до и после даты публикации не доказывает влияния
         новости.
       </p>
       <div className="sduo">
@@ -1606,13 +1613,18 @@ function News({ open }: any) {
               {n.title} ↗
             </a>
             <div className="sbar">
-              <small className={tone(n.tone)}>
-                {
-                  ["Негативный тон", "Без явного сигнала", "Позитивный тон"][
-                    n.tone + 1
-                  ]
-                }
-              </small>
+              {n.nlp ? (
+                <Sentiment n={n.nlp} />
+              ) : (
+                <small className={tone(n.tone)}>
+                  Словарь ·
+                  {
+                    ["Негативный тон", "Без явного сигнала", "Позитивный тон"][
+                      n.tone + 1
+                    ]
+                  }
+                </small>
+              )}
               {n.tickers.map((t: string) => (
                 <button key={t} className="stag" onClick={() => open(t)}>
                   {t} {pct(n.reaction[t])}
@@ -1644,6 +1656,25 @@ function Graph({ code, pick, items }: any) {
             select(null);
           }}
         />
+      </div>
+      <div className="sbar">
+        <small>Раскрытия акционеров</small>
+        {["ALRS", "SBER", "HYDR", "ROSN"]
+          .filter((t) => items.some((x: any) => x.ticker === t))
+          .map((t) => (
+            <button
+              className="stag"
+              key={t}
+              onClick={() => {
+                pick(t);
+                filter("Акционеры");
+                select(null);
+              }}
+            >
+              {t}
+            </button>
+          ))}
+        <small>Выборочные исторические данные. Доли могли измениться.</small>
       </div>
       <div className="ssplit">
         <section className="scard">
@@ -1725,6 +1756,12 @@ function Graph({ code, pick, items }: any) {
                 <b>
                   {current.label} · {current.kind}
                 </b>
+                {current.basis && <p>{current.basis}</p>}
+                {current.other && (
+                  <a href={current.other} target="_blank" rel="noreferrer">
+                    Раскрытие {current.ticker} ↗
+                  </a>
+                )}
                 {current.share && (
                   <p>
                     Доля участия {current.share}% на {current.asof}
@@ -1750,7 +1787,7 @@ function Graph({ code, pick, items }: any) {
                 key={e.label}
                 onClick={() => select(e)}
               >
-                {e.label}
+                {e.label} {e.share ? " · " + e.share + "%" : ""}
                 <ChevronRight size={16} />
               </button>
             ))}
@@ -1769,15 +1806,22 @@ const sections = [
   ["models", "Модели", FlaskConical],
   ["news", "Новости", Newspaper],
   ["graph", "Связи", Network],
+  ["copilot", "Диалог", Sparkles],
 ] as const;
-export default function Studio({ theme, go, initial = "screen" }: any) {
+export default function Studio({
+  theme,
+  go,
+  initial = "screen",
+  initialCode = "X5",
+}: any) {
   const { data, error } = useLoad("screen", 120000);
   const [page, show] = useState(initial),
-    [code, select] = useState("X5"),
-    [order, sort] = useSaved<string[]>(
+    [code, select] = useState(initialCode),
+    [saved, sort] = useSaved<string[]>(
       "tabs",
       sections.map((x) => x[0]),
     );
+  const order = [...new Set([...saved, ...sections.map((s) => s[0])])];
   const from = useRef("");
   const change = (x: string) => {
     show(x);
@@ -1812,6 +1856,7 @@ export default function Studio({ theme, go, initial = "screen" }: any) {
       models: Models,
       news: News,
       graph: Graph,
+      copilot: Copilot,
     } as any
   )[page];
   return (

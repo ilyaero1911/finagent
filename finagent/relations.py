@@ -4,7 +4,7 @@ from pathlib import Path
 
 import requests
 
-from .intelligence import graph
+from .intelligence import HOLDINGS, graph
 from .research import directory
 from .sources import now, save
 
@@ -21,6 +21,7 @@ def sync():
         people.append(
             dict(
                 ticker=t,
+                owners=HOLDINGS.get(t, []),
                 inn=item["inn"],
                 name=item.get("legal") or item["name"],
                 sector=item.get("sector") or "",
@@ -39,6 +40,14 @@ def sync():
         MERGE (a)-[r:ISSUED_BY]->(i) SET r.stamp=$stamp
         FOREACH (s IN CASE x.sector WHEN '' THEN [] ELSE [x.sector] END |
             MERGE (b:FinSector {title:s}) MERGE (a)-[e:IN_SECTOR]->(b) SET e.stamp=$stamp)
+        FOREACH (o IN x.owners |
+            MERGE (n:FinOwner {code:o.id})
+            MERGE (n)-[z:REPORTED_HOLDING {day:o.asof}]->(i)
+            SET z.label=o.label,z.percent=o.share,z.url=o.url,z.basis=o.basis,z.stamp=$stamp,z.ticker=o.ticker,z.parent=o.parent,z.issue=x.ticker
+            FOREACH (p IN CASE WHEN o.parent IS NULL THEN [] ELSE [o.parent] END |
+                MERGE (b:FinOwner {code:p})
+                MERGE (b)-[v:REPORTED_PARENT {day:o.asof}]->(n)
+                SET v.percent=100,v.url=o.url,v.stamp=$stamp))
         FOREACH (child IN x.children |
             MERGE (c:FinSubsidiary {issuer:x.inn,title:child.label})
             MERGE (i)-[h:GROUP_SHARE {day:child.asof}]->(c)
@@ -46,7 +55,8 @@ def sync():
         """MATCH (a:FinInstrument)-[r:ISSUED_BY]->(i:FinIssuer)
         WHERE r.stamp=$stamp
         OPTIONAL MATCH (i)-[s:GROUP_SHARE]->(c:FinSubsidiary) WHERE s.stamp=$stamp
-        RETURN a.code,i.inn,collect(CASE WHEN c IS NOT NULL THEN {label:c.title,share:s.percent,url:s.url,asof:s.day} END)""",
+        OPTIONAL MATCH (o:FinOwner)-[z:REPORTED_HOLDING]->(i) WHERE z.stamp=$stamp AND z.issue=a.code
+        RETURN a.code,i.inn,collect(DISTINCT CASE WHEN c IS NOT NULL THEN {label:c.title,share:s.percent,url:s.url,asof:s.day} END),collect(DISTINCT CASE WHEN o IS NOT NULL THEN {id:o.code,label:z.label,share:z.percent,url:z.url,asof:z.day,basis:z.basis,ticker:z.ticker,parent:z.parent} END)""",
     ]
     user, password = AUTH.read_text().strip().split("/", 1)
     with requests.Session() as client:
@@ -72,12 +82,17 @@ def sync():
     save(
         "relations",
         dict(
-            at=stamp, items={k: dict(inn=inn, children=kids) for k, inn, kids in rows}
+            at=stamp,
+            items={
+                k: dict(inn=inn, children=kids, owners=owners)
+                for k, inn, kids, owners in rows
+            },
         ),
     )
     return {
         "instruments": len(rows),
         "issuers": len({r[1] for r in rows}),
+        "owners": sum(len(r[3]) for r in rows),
         "children": sum(len(r[2]) for r in rows),
     }
 

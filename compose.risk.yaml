@@ -1,0 +1,15 @@
+services:
+  api:
+    networks:
+      kind: {}
+    secrets: [risk-key]
+  replica:
+    networks:
+      kind: {}
+    secrets: [risk-key]
+networks:
+  kind:
+    external: true
+secrets:
+  risk-key:
+    file: ./.runtime/risk-secret/token

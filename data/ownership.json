@@ -1,0 +1,110 @@
+{
+  "ALRS": [
+    {
+      "id": "RF",
+      "label": "Российская Федерация",
+      "share": 33.0256,
+      "ticker": null,
+      "parent": null,
+      "asof": "2025-12-31",
+      "url": "https://www.alrosa.ru/upload/iblock/a99/4hp8remrsc6u7pvt32f2xo4fq2wtjf3w/%D0%90%D0%9B%D0%A0%D0%9E%D0%A1%D0%90_%D0%93%D0%9E2025%20%E2%80%94%20%D0%B4%D0%BB%D1%8F%20%D0%BF%D1%83%D0%B1%D0%BB%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D0%B8.pdf#page=48",
+      "basis": "Доля в акционерном капитале"
+    },
+    {
+      "id": "SAKHA",
+      "label": "Республика Саха (Якутия)",
+      "share": 25.0002,
+      "ticker": null,
+      "parent": null,
+      "asof": "2025-12-31",
+      "url": "https://www.alrosa.ru/upload/iblock/a99/4hp8remrsc6u7pvt32f2xo4fq2wtjf3w/%D0%90%D0%9B%D0%A0%D0%9E%D0%A1%D0%90_%D0%93%D0%9E2025%20%E2%80%94%20%D0%B4%D0%BB%D1%8F%20%D0%BF%D1%83%D0%B1%D0%BB%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D0%B8.pdf#page=48",
+      "basis": "Доля в акционерном капитале"
+    },
+    {
+      "id": "ULUS",
+      "label": "Администрации улусов Якутии суммарно",
+      "share": 8.0003,
+      "ticker": null,
+      "parent": null,
+      "asof": "2025-12-31",
+      "url": "https://www.alrosa.ru/upload/iblock/a99/4hp8remrsc6u7pvt32f2xo4fq2wtjf3w/%D0%90%D0%9B%D0%A0%D0%9E%D0%A1%D0%90_%D0%93%D0%9E2025%20%E2%80%94%20%D0%B4%D0%BB%D1%8F%20%D0%BF%D1%83%D0%B1%D0%BB%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D0%B8.pdf#page=48",
+      "basis": "Доля в акционерном капитале"
+    }
+  ],
+  "SBER": [
+    {
+      "id": "RF",
+      "label": "РФ через Минфин",
+      "share": 52.3,
+      "ticker": null,
+      "parent": null,
+      "asof": "2025-12-31",
+      "url": "https://www.sberbank.com/common/img/uploaded/files/info/reporting_q4_8a5ewlbo_2025_en.pdf#page=11",
+      "basis": "Обыкновенные акции. В общем капитале 50% плюс одна акция"
+    }
+  ],
+  "HYDR": [
+    {
+      "id": "RF",
+      "label": "Российская Федерация",
+      "share": 62.2,
+      "ticker": null,
+      "parent": null,
+      "asof": "2024-12-31",
+      "url": "https://ar2024.rushydro.ru/corporate/for-shareholders-and-investors.html",
+      "basis": "Право распоряжаться голосами прямо или косвенно"
+    },
+    {
+      "id": "VTB",
+      "label": "Банк ВТБ",
+      "share": 12.4,
+      "ticker": "VTBR",
+      "parent": null,
+      "asof": "2024-12-31",
+      "url": "https://ar2024.rushydro.ru/corporate/for-shareholders-and-investors.html",
+      "basis": "Право распоряжаться голосами прямо или косвенно"
+    },
+    {
+      "id": "EN",
+      "label": "Группа ЭН+ ГРУП",
+      "share": 9.6,
+      "ticker": null,
+      "parent": null,
+      "asof": "2024-12-31",
+      "url": "https://ar2024.rushydro.ru/corporate/for-shareholders-and-investors.html",
+      "basis": "Право распоряжаться голосами прямо или косвенно"
+    }
+  ],
+  "ROSN": [
+    {
+      "id": "RNG",
+      "label": "АО «РОСНЕФТЕГАЗ»",
+      "share": 40.4,
+      "ticker": null,
+      "parent": "RF",
+      "asof": "2021-07-01",
+      "url": "https://www.rosneft.com/Investors/Equity/Shareholder_structure/",
+      "basis": "Архивная структура акционерного капитала"
+    },
+    {
+      "id": "BP",
+      "label": "BP Russian Investments Limited",
+      "share": 19.75,
+      "ticker": null,
+      "parent": null,
+      "asof": "2021-07-01",
+      "url": "https://www.rosneft.com/Investors/Equity/Shareholder_structure/",
+      "basis": "Архивная структура акционерного капитала"
+    },
+    {
+      "id": "QH",
+      "label": "QH Oil Investments LLC",
+      "share": 18.46,
+      "ticker": null,
+      "parent": null,
+      "asof": "2021-07-01",
+      "url": "https://www.rosneft.com/Investors/Equity/Shareholder_structure/",
+      "basis": "Архивная структура акционерного капитала"
+    }
+  ]
+}

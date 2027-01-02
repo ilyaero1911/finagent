@@ -44,7 +44,16 @@ def backup(base):
         )
     for item in ["pdf", "live", "index56.json", "index56.npy", "models"]:
         src = Path(".cache") / item
-        (shutil.copytree if src.is_dir() else shutil.copy2)(src, base / item)
+        if src.is_dir():
+            shutil.copytree(
+                src,
+                base / item,
+                ignore=shutil.ignore_patterns(
+                    "private-ai", "prompt-*.json", "answer-*.json", "memo-*.json"
+                ),
+            )
+        else:
+            shutil.copy2(src, base / item)
     (base / "manifest.json").write_text(json.dumps(manifest(base), indent=2))
     print("Backup", base, flush=True)
 

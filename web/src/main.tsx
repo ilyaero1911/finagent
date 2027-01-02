@@ -689,6 +689,7 @@ function Risks({
   );
 }
 function App() {
+  const [dialog, openDialog] = useState(false);
   const [tab, T] = useState(0),
     [idx, I] = useState(0),
     [metric, M] = useState("revenue"),
@@ -720,6 +721,7 @@ function App() {
     localStorage.setItem("finagent-theme", theme);
   }, [theme]);
   const nav = (i: number) => {
+    openDialog(false);
     T(i);
     setOpen(false);
     window.scrollTo(0, 0);
@@ -1118,7 +1120,12 @@ function App() {
         <section key={tab} className="pane">
           {tab === 7 && (
             <React.Suspense fallback={<p>Загружаем студию…</p>}>
-              <Studio theme={theme} go={goToMarket} />
+              <Studio
+                theme={theme}
+                go={goToMarket}
+                initial={dialog ? "copilot" : "screen"}
+                initialCode={dialog ? ticker : "X5"}
+              />
             </React.Suspense>
           )}
           {tab === 6 && (
@@ -1261,6 +1268,15 @@ function App() {
           )}
           {tab === 1 && (
             <>
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  nav(7);
+                  openDialog(true);
+                }}
+              >
+                Открыть диалог с Qwen3 · локальная память ↗
+              </button>
               <Assistant
                 key={idx}
                 company={company}
