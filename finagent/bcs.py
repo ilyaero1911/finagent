@@ -1,6 +1,7 @@
 """Private, read-only exchange data. Never upload market files to Git."""
 
 import re
+import subprocess
 import time
 from datetime import datetime, timedelta
 
@@ -227,7 +228,30 @@ def background_history(access):
             pass
         client = Client(access)
         try:
-            collect(client)
+            result = collect(client)
+            if result["updated"] >= 100:
+                import sys, os, importlib.util
+                from pathlib import Path
+
+                if all(
+                    importlib.util.find_spec(m)
+                    for m in ("numpy", "catboost", "lightgbm", "sklearn")
+                ):
+                    env = os.environ.copy()
+                    if sys.platform == "darwin":
+                        env["DYLD_FALLBACK_LIBRARY_PATH"] = str(
+                            Path(importlib.util.find_spec("sklearn").origin).parent
+                            / ".dylibs"
+                        )
+                    task = subprocess.run(
+                        [sys.executable, "-m", "finagent.panel", "--auto"],
+                        env=env,
+                        timeout=900,
+                        capture_output=True,
+                    )
+                    save("training", dict(at=now(), ok=task.returncode == 0))
+        except subprocess.TimeoutExpired:
+            save("training", dict(at=now(), ok=False))
         except (OSError, ValueError, TypeError, KeyError):
             save("daily-failure", {"at": now()})
         finally:

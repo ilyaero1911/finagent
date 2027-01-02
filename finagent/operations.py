@@ -15,6 +15,7 @@ from .sources import LIVE, now, save
 def audit(who, role, method, resource, status):
     # Store only fixed resource families, never questions, INNs or request bodies.
     if resource not in (
+        "studio",
         "ask",
         "company",
         "monitor",
@@ -74,6 +75,9 @@ def broker():
 
 
 def quality():
+    from .intelligence import checkpoint
+
+    warnings = checkpoint()
     listing = research.catalogue()
     alerts = []
     values = []
@@ -121,6 +125,7 @@ def quality():
     result = dict(
         at=now(),
         version=forecast.MODEL,
+        warnings=warnings,
         universe=len(listing["items"]),
         histories=histories,
         bars=bars,

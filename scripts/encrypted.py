@@ -50,6 +50,9 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
 
     for p in (Path(".env"), root / "sso-password", root / "realm.json"):
         shutil.copyfile(p, private / p.name)
+    graph = root / "graph-secret" / "auth"
+    if graph.is_file():
+        shutil.copyfile(graph, private / "graph-auth")
     out = restic("backup", "--json", "snapshot", "private", cwd=tmp)
     sid = json.loads(out.splitlines()[-1])["snapshot_id"]
     print("Encrypted snapshot", sid, flush=True)
@@ -59,4 +62,9 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
     verify(dest / "snapshot")
     if (dest / "private/.env").read_bytes() != Path(".env").read_bytes():
         raise ValueError("Configuration mismatch")
+    if (
+        graph.is_file()
+        and (dest / "private/graph-auth").read_bytes() != graph.read_bytes()
+    ):
+        raise ValueError("Graph configuration mismatch")
     print("PASS restored encrypted snapshot and configuration")

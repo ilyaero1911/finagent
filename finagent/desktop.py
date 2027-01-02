@@ -122,15 +122,31 @@ async def session(report):
 
     report("starting")
     secret = await asyncio.to_thread(VAULT.load)
-    await stream.run(
-        "bcs",
-        secret,
-        remember=VAULT.replace,
-        report=report,
-        admit=admit,
-        history=bcs.background_history,
-        reload_secret=VAULT.load,
-    )
+    book = None
+
+    def connected(access):
+        from . import depth
+
+        nonlocal book
+        if book:
+            book.cancel()
+        book = asyncio.create_task(depth.run(access))
+        bcs.background_history(access)
+
+    try:
+        await stream.run(
+            "bcs",
+            secret,
+            remember=VAULT.replace,
+            report=report,
+            admit=admit,
+            history=connected,
+            reload_secret=VAULT.load,
+        )
+    finally:
+        if book:
+            book.cancel()
+            await asyncio.gather(book, return_exceptions=True)
 
 
 async def feed():

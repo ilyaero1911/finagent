@@ -45,3 +45,9 @@ subprocess.run([sys.executable, "scripts/tls.py"], check=True)
 env = dict(line.split("=", 1) for line in p.read_text().splitlines() if "=" in line)
 Path(".runtime/scrape-password").write_text(env["SCRAPE_PASSWORD"])
 subprocess.run([sys.executable, "scripts/identity.py"], check=True)
+graph = Path(".runtime/graph-secret/auth")
+graph.parent.mkdir(exist_ok=True, mode=0o700)
+if not graph.exists():
+    with graph.open("x") as handle:
+        graph.chmod(0o444)
+        handle.write("neo4j/" + secrets.token_hex(24))

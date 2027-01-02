@@ -74,6 +74,7 @@ with (
         ),
     )
     print(report)
-    Path("reports/load.json" if port == 8765 else "reports/load-tls.json").write_text(
-        json.dumps(report, indent=2)
-    )
+    Path(
+        os.getenv("FINAGENT_LOAD_REPORT")
+        or ("reports/load.json" if port == 8765 else "reports/load-tls.json")
+    ).write_text(json.dumps(report, indent=2))

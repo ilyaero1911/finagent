@@ -67,7 +67,13 @@ with DAG(
         op_args=["quality"],
         trigger_rule="all_done",
     )
-    [accounts, dividends] >> quality
+    headlines = PythonOperator(
+        task_id="headlines", python_callable=dispatch, op_args=["headlines"]
+    )
+    links = PythonOperator(
+        task_id="relations", python_callable=dispatch, op_args=["relations"]
+    )
+    [accounts, dividends, headlines, links] >> quality
 
 with DAG(
     "finagent_registry",

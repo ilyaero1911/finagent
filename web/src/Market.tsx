@@ -6,6 +6,7 @@ import {
   GridComponent,
   TooltipComponent,
   MarkPointComponent,
+  DataZoomComponent,
 } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import {
@@ -23,6 +24,7 @@ use([
   GridComponent,
   TooltipComponent,
   MarkPointComponent,
+  DataZoomComponent,
   SVGRenderer,
 ]);
 
@@ -84,6 +86,16 @@ function Trace({
       const count = node.clientWidth < 480 ? 4 : 7;
       const interval = Math.max(1, Math.ceil((rows.length - 1) / (count - 1)));
       chart.setOption({
+        dataZoom: intraday
+          ? []
+          : [
+              {
+                type: "inside",
+                filterMode: "filter",
+                zoomOnMouseWheel: "ctrl",
+                minValueSpan: 5,
+              },
+            ],
         animation:
           !intraday && !matchMedia("(prefers-reduced-motion: reduce)").matches,
         animationDuration: 420,
@@ -562,9 +574,9 @@ export default function Market({
                   </p>
                   <p>
                     Откройте «Котировки-онлайн.command» на Mac, Quotes.cmd в
-                    Windows или Quotes.command в Linux. Введите токен в локальном
-                    окне и разрешите доступ к зашифрованному файлу. Для Алора
-                    доступен ручной режим.
+                    Windows или Quotes.command в Linux. Введите токен в
+                    локальном окне и разрешите доступ к зашифрованному файлу.
+                    Для Алора доступен ручной режим.
                   </p>
                   <div className="tools wrap">
                     <a

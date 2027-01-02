@@ -94,7 +94,7 @@ def required(path):
         "/docs/oauth2-redirect",
     ):
         return "admin"
-    if path.startswith(("/api/live/", "/api/ask", "/api/company")):
+    if path.startswith(("/api/live/", "/api/ask", "/api/company", "/api/studio")):
         return "analyst"
     return "viewer"
 
@@ -150,12 +150,17 @@ async def authorize(request, call_next):
         response = JSONResponse({"detail": "Forbidden"}, 403)
     else:
         response = await call_next(request)
-    if path.startswith("/api/") and path.split("/")[2] in (
-        "ask",
-        "company",
-        "research",
-        "admin",
-        "live",
+    if (
+        (path.startswith("/api/studio/") and request.method == "POST")
+        or path.startswith("/api/")
+        and path.split("/")[2]
+        in (
+            "ask",
+            "company",
+            "research",
+            "admin",
+            "live",
+        )
     ):
         from .operations import audit
 

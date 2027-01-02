@@ -45,6 +45,12 @@ def track():
         for name in ("models", "brier", "bars", "firms", "statements", "better"):
             if data.get(name) is not None:
                 scores["tqbr_" + name] = data[name]
+        panel = saved("panel", {})
+        for i, fold in enumerate(panel.get("folds", [])):
+            for name, m in fold["metrics"].items():
+                label = name.replace(" ", "_") if name != "Частота" else "base"
+                for metric in ("brier", "ap"):
+                    scores[f"panel_{label}_{metric}_{i + 1}"] = m[metric]
         for i, f in enumerate(risk["folds"]):
             for k, v in f["models"].items():
                 scores[f"ap_{k}_fold{i + 1}"] = v["ap"]
@@ -58,6 +64,10 @@ def track():
                 ],
                 params=[
                     dict(key="market_revision", value=risk["revision"]),
+                    dict(
+                        key="panel_revision", value=panel.get("revision", "unavailable")
+                    ),
+                    dict(key="panel_active", value=panel.get("active", "unavailable")),
                     dict(key="mode", value="saved experiment metrics"),
                 ],
             ),
@@ -95,6 +105,14 @@ def run(operation: str, authorization: str = Header(default="")):
             "quality": operations.quality,
             "registry": registry.collect,
         }[operation]()
+    if operation == "relations":
+        from .relations import sync as sync_relations
+
+        return sync_relations()
+    if operation == "headlines":
+        from .intelligence import headlines
+
+        return {"received": headlines()}
     if operation == "validate":
         return dict(documents=len(validate()), statements=len(rows))
     if operation == "sources":

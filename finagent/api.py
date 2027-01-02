@@ -332,6 +332,7 @@ def metrics():
     op = monitor()
     for name, value in (
         ("bcs_active", op["broker"]["active"]),
+        ("financial_warnings", op["quality"].get("warnings", 0)),
         ("bcs_confirmed", op["broker"]["confirmed"]),
         ("drift", len(op["quality"].get("drift", []))),
         ("invalid", len(op["quality"].get("invalid", []))),
@@ -342,6 +343,10 @@ def metrics():
         feed_up.labels(key).set(int(value))
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
+
+from .studio import router
+
+app.include_router(router)
 
 if Path("web/dist").is_dir():
     app.mount("/", StaticFiles(directory="web/dist", html=True), name="terminal")

@@ -46,6 +46,7 @@ import {
 import Market from "./Market";
 import Research from "./Research";
 import "./style.css";
+const Studio = React.lazy(() => import("./Studio"));
 type Row = {
   ticker: string;
   name: string;
@@ -89,6 +90,7 @@ const title = [
   "Рынок",
   "Лаборатория",
   "Компании",
+  "Студия",
 ];
 const icons = [
   LayoutGrid,
@@ -98,6 +100,7 @@ const icons = [
   Activity,
   FlaskConical,
   BookOpen,
+  Wallet,
 ];
 function Evidence({ items }: { items: Source[] }) {
   return (
@@ -955,7 +958,7 @@ function App() {
             <img width={36} height={36} src="/mark.svg" alt="" />
             FinAgent
           </button>
-          <nav aria-label="Разделы">{[0, 6, 2, 3, 4, 5].map(navButton)}</nav>
+          <nav aria-label="Разделы">{[0, 7, 6, 2, 3, 4, 5].map(navButton)}</nav>
           <div className="tools">
             <button
               className="searchbutton"
@@ -994,13 +997,13 @@ function App() {
           </div>
           {open && (
             <div className="mobile-nav">
-              {[0, 6, 2, 3, 4, 5, 1].map(navButton)}
+              {[0, 7, 6, 2, 3, 4, 5, 1].map(navButton)}
             </div>
           )}
         </div>
       </header>
       <main className="shell">
-        <div className="context between" hidden={tab === 6}>
+        <div className="context between" hidden={tab === 6 || tab === 7}>
           <div className="firm-group">
             <button
               className="firm"
@@ -1113,6 +1116,11 @@ function App() {
           </div>
         </div>
         <section key={tab} className="pane">
+          {tab === 7 && (
+            <React.Suspense fallback={<p>Загружаем студию…</p>}>
+              <Studio theme={theme} go={goToMarket} />
+            </React.Suspense>
+          )}
           {tab === 6 && (
             <Research ticker={ticker} theme={theme} go={goToMarket} />
           )}

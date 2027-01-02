@@ -227,6 +227,9 @@ async def consume(
             await asyncio.sleep(0.05)
     rows = {}
     minutes = Minutes()
+    tape = {}
+    watched = set()
+    refresh_watch = 0
     dirty = False
     confirmed = False
     sent = 0
@@ -272,6 +275,17 @@ async def consume(
             admit = None
         if row and row["asof"] >= rows.get(row["ticker"], {}).get("asof", ""):
             t = row["ticker"]
+            if provider == "bcs" and row["time_kind"] == "trade":
+                if time.monotonic() >= refresh_watch:
+                    from .depth import wanted
+
+                    watched = wanted()
+                    refresh_watch = time.monotonic() + 2
+                if t in watched:
+                    recent = tape.setdefault(t, [])
+                    recent.append([row["asof"], row["last"], row["lag_ms"]])
+                    del recent[:-40]
+                    row["tape"] = list(recent)
             rows[t] = minutes.append(row, rows.get(t))
             dirty = True
             if first:
