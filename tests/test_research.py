@@ -126,3 +126,29 @@ def test_dividends_exclude_projections():
     assert dividends.extract(html, "SBER", date(2025, 2, 1))["items"] == [
         dict(day="2025-01-10", rub=5.5)
     ]
+
+
+def test_accounts_retry_only_transient_failures(monkeypatch):
+    from finagent import filings
+
+    calls = []
+
+    def fetch(ticker, inn):
+        calls.append(ticker)
+        return {"status": next(outcomes)}
+
+    outcomes = iter(["network", "unavailable", "ok"])
+    monkeypatch.setattr(
+        filings,
+        "read",
+        lambda k, d: (
+            {"items": {"AAA": {"inn": "1"}, "BBB": {"inn": "2"}}}
+            if k == "cbr-issuers"
+            else {}
+        ),
+    )
+    monkeypatch.setattr(filings, "refresh", fetch)
+    monkeypatch.setattr(filings.time, "sleep", lambda t: None)
+    monkeypatch.setattr(filings, "save", lambda *args: None)
+    assert filings.collect(2) == {"network": 0, "unavailable": 1, "ok": 1}
+    assert calls == ["AAA", "BBB", "AAA"]

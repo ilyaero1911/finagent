@@ -82,11 +82,21 @@ def collect(limit=15):
 
     todo = sorted(pairs, key=age)[:limit]
     counts = {}
-    for inn in todo:
-        r = refresh(pairs[inn], inn)
-        counts[r["status"]] = counts.get(r["status"], 0) + 1
-        save("filings-status", dict(at=now(), batch=len(todo), counts=counts))
-        time.sleep(1.0)
+    # Retry only temporary failures after the first pass, without starving new issuers.
+    start = time.monotonic()
+    retry = []
+    for attempt, batch in enumerate((todo, retry)):
+        for inn in batch:
+            if attempt and time.monotonic() - start > 510:
+                break
+            r = refresh(pairs[inn], inn)
+            if attempt:
+                counts["network"] -= 1
+            elif r["status"] == "network":
+                retry.append(inn)
+            counts[r["status"]] = counts.get(r["status"], 0) + 1
+            save("filings-status", dict(at=now(), batch=len(todo), counts=counts))
+            time.sleep(1.0)
     return counts
 
 
