@@ -96,6 +96,14 @@ def price_history(ticker: str):
 
     if ticker not in RU:
         raise HTTPException(404, "Неизвестный тикер Мосбиржи")
+    current = LIVE / ("daily-" + ticker + ".json")
+    if current.is_file():
+        try:
+            d = json.loads(current.read_bytes())
+            if d["ticker"] == ticker and d["bars"]:
+                return d["bars"]
+        except (ValueError, OSError, KeyError, TypeError):
+            pass
     path = LIVE / "history" / risk["revision"] / (ticker + ".json")
     try:
         return Response(path.read_bytes(), media_type="application/json")
@@ -105,13 +113,24 @@ def price_history(ticker: str):
 
 @app.post("/api/ask")
 def query(s: Query):
-    if s.ticker not in {r["ticker"] for r in rows} or s.standard not in {
+    from .finance import universe
+    from .research import scope, explanation
+
+    records = scope(s.q, s.ticker)
+    if s.ticker not in {
+        r["ticker"] for r in records if r["currency"] == "RUB"
+    } or s.standard not in {
         "МСФО",
         "РСБУ",
     }:
         raise HTTPException(404, "Доступна только отчётность эмитентов Мосбиржи")
-    with latency.time():
-        a = ask(moex_only=True, **s.model_dump())
+    token = universe.set(records)
+    try:
+        with latency.time():
+            a = ask(moex_only=True, **s.model_dump())
+            a["explanations"] = explanation(a, s.q)
+    finally:
+        universe.reset(token)
     count.labels("verified" if a["verified"] else "abstain").inc()
     return a
 
@@ -240,13 +259,85 @@ def live(key: str):
     return dict(value, cache_hit=False)
 
 
+@app.get("/api/research")
+def research_directory():
+    from .research import catalogue
+
+    return catalogue()
+
+
+@app.get("/api/research/{ticker}")
+def research_report(ticker: str, standard: str | None = None, year: int | None = None):
+    from .research import research
+
+    if standard not in (None, "РСБУ", "МСФО"):
+        raise HTTPException(422, "Неизвестный стандарт")
+    try:
+        return research(ticker, standard, year)
+    except KeyError:
+        raise HTTPException(
+            404, "Нет отчёта за этот период или неизвестная бумага"
+        ) from None
+
+
+class CompanyRequest(BaseModel):
+    inn: str = Field(pattern=r"^[0-9]{10}$")
+    online: bool = False
+
+
+@app.post("/api/company")
+def company_check(body: CompanyRequest):
+    from .corporate import check
+    from .registry import valid_inn
+
+    if not valid_inn(body.inn):
+        raise HTTPException(422, "Некорректный ИНН юрлица")
+    if body.online and cache:
+        try:
+            if not cache.set("finagent:company:" + body.inn, "1", nx=True, ex=60):
+                raise HTTPException(
+                    429, "Это юрлицо уже проверяется. Подождите минуту."
+                )
+        except redis.RedisError:
+            raise HTTPException(503, "Хранилище ограничений недоступно") from None
+    return check(body.inn, body.online)
+
+
+@app.get("/api/monitor")
+def monitor():
+    from .operations import overview
+
+    return overview()
+
+
+@app.get("/api/audit")
+def audit():
+    from .operations import recent
+
+    return recent()
+
+
 @app.get("/api/admin", include_in_schema=False)
 def admin():
     return Response(status_code=204)
 
 
+operational = Gauge(
+    "finagent_operations", "Operational coverage and data checks", ["measure"]
+)
+
+
 @app.get("/metrics")
 def metrics():
+    op = monitor()
+    for name, value in (
+        ("bcs_active", op["broker"]["active"]),
+        ("bcs_confirmed", op["broker"]["confirmed"]),
+        ("drift", len(op["quality"].get("drift", []))),
+        ("invalid", len(op["quality"].get("invalid", []))),
+        ("alerts", len(op["alerts"])),
+    ):
+        operational.labels(name).set(int(value))
     for key, value in feed_health().items():
         feed_up.labels(key).set(int(value))
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)

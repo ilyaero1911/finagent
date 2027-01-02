@@ -68,10 +68,28 @@ def parse(data, ticker, inn, oid):
 
 
 def fetch(t, inn):
+    from .registry import valid_inn
+
+    if not valid_inn(inn):
+        raise ValueError("Invalid company number")
+
     def load(url):
         # curl uses the operating system trust store and a bounded retry.
         raw = subprocess.check_output(
-            ["curl", "-fsS", "--max-time", "20", "--retry", "1", url]
+            [
+                "curl",
+                "-q",
+                "-fsS",
+                "--connect-timeout",
+                "6",
+                "--max-time",
+                "12",
+                "--max-filesize",
+                "8000000",
+                url,
+            ],
+            stderr=subprocess.DEVNULL,
+            timeout=14,
         )
         return json.loads(raw)
 

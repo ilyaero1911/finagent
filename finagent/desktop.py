@@ -26,6 +26,9 @@ MESSAGES = {
     "starting": "Подключаемся к БКС…",
     "connected": "БКС подтвердил подписку. Свежие сделки появятся на графике «Сейчас».",
     "retry": "Нет связи с БКС. Повторяем подключение автоматически.",
+    "oauth_retry": "Сервис авторизации БКС недоступен. Повторяем подключение.",
+    "subscription": "БКС не подтвердил доступ к потоку. Повторим подписку автоматически.",
+    "protocol": "Не удалось разобрать сообщение БКС. Подключаемся заново.",
     "denied": "БКС отклонил токен. Проверьте срок действия и права на чтение.",
     "locked": "Не удалось открыть хранилище или файл. Проверьте доступ и разблокируйте хранилище.",
     "error": "Не удалось запустить котировки. Проверьте окружение и перезапустите подключение.",
@@ -101,7 +104,7 @@ def start():
 
 
 async def session(report):
-    from . import quotes, stream
+    from . import quotes, stream, bcs
 
     # Legacy interactive Docker sessions have no host lock. Wait for their
     # heartbeat to expire before publishing, even on a reconnect.
@@ -119,7 +122,15 @@ async def session(report):
 
     report("starting")
     secret = await asyncio.to_thread(VAULT.load)
-    await stream.run("bcs", secret, remember=VAULT.replace, report=report, admit=admit)
+    await stream.run(
+        "bcs",
+        secret,
+        remember=VAULT.replace,
+        report=report,
+        admit=admit,
+        history=bcs.background_history,
+        reload_secret=VAULT.load,
+    )
 
 
 async def feed():
@@ -130,6 +141,10 @@ async def feed():
         if new != state:
             write_private(ROOT / "state", new.encode("ascii"))
             state = new
+            with contextlib.suppress(OSError):
+                from .sources import now, save
+
+                save("broker-service", {"state": new, "at": now()})
 
     report("starting")
     task = asyncio.create_task(session(report))

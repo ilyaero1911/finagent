@@ -86,6 +86,7 @@ def identity(header):
 def required(path):
     if path in (
         "/api/admin",
+        "/api/audit",
         "/metrics",
         "/docs",
         "/redoc",
@@ -93,7 +94,7 @@ def required(path):
         "/docs/oauth2-redirect",
     ):
         return "admin"
-    if path.startswith("/api/live/") or path.startswith("/api/ask"):
+    if path.startswith(("/api/live/", "/api/ask", "/api/company")):
         return "analyst"
     return "viewer"
 
@@ -149,6 +150,26 @@ async def authorize(request, call_next):
         response = JSONResponse({"detail": "Forbidden"}, 403)
     else:
         response = await call_next(request)
+    if path.startswith("/api/") and path.split("/")[2] in (
+        "ask",
+        "company",
+        "research",
+        "admin",
+        "live",
+    ):
+        from .operations import audit
+
+        try:
+            await run_in_threadpool(
+                audit,
+                who,
+                role,
+                request.method,
+                path.split("/")[2],
+                response.status_code,
+            )
+        except OSError:
+            log.error("audit write unavailable")
     response.headers.update(
         {
             "X-Content-Type-Options": "nosniff",

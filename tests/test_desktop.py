@@ -31,6 +31,8 @@ class MemoryStore:
 
 @pytest.fixture
 def local(tmp_path, monkeypatch):
+    from finagent import sources
+    monkeypatch.setattr(sources, "LIVE", tmp_path)
     store = MemoryStore()
     monkeypatch.setattr(vault, "backend", lambda: store)
     monkeypatch.setattr(desktop, "ROOT", tmp_path)

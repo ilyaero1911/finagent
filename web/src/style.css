@@ -1788,3 +1788,282 @@ dialog.wide {
 .no-quotes:has(.trace) .trace {
   height: 150px;
 }
+.context[hidden] {
+  display: none !important;
+}
+.research {
+  padding: 26px 0 42px;
+}
+.research-title {
+  margin-bottom: 20px;
+}
+.research h1 {
+  font-size: 30px;
+  font-weight: 680;
+  letter-spacing: -0.05em;
+  margin: 0;
+}
+.r-layout {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.r-body,
+.factor-notes {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.r-body > * {
+  min-width: 0;
+}
+.research .card:not(.market) {
+  padding: 21px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  overflow-wrap: anywhere;
+}
+.research .r-list.card {
+  position: sticky;
+  top: 82px;
+  padding: 12px;
+  gap: 10px;
+}
+.r-list .tools:first-child {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--muted);
+}
+.r-list input {
+  border: 0;
+  outline: none;
+  background: none;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+}
+.research .form-select,
+.research .form-control {
+  max-width: 215px;
+  width: auto;
+  min-width: 0;
+  border-color: var(--edge);
+  background-color: var(--paper);
+  color: var(--ink);
+}
+.r-list .form-select {
+  flex: 1;
+}
+.r-scroll {
+  max-height: calc(100vh - 260px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.r-scroll button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+}
+.r-scroll small {
+  display: block;
+  max-width: 134px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.r-scroll button:hover,
+.r-pills button:hover {
+  background: var(--soft);
+}
+.r-scroll button[aria-pressed="true"],
+.r-pills button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.r-pills,
+.r-scroll-x {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 3px;
+}
+.r-pills {
+  flex-wrap: wrap;
+}
+.r-pills button {
+  border-radius: 11px;
+  padding: 10px 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.r-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.r-stat {
+  border-radius: 14px;
+  background: var(--wash);
+  padding: 16px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.r-stat strong {
+  font-size: clamp(18px, 1.65vw, 25px);
+  line-height: 1.28;
+  letter-spacing: -0.04em;
+}
+.r-scroll-x .r-stat {
+  min-width: 152px;
+}
+.research details p {
+  margin: 10px 0;
+}
+.research .table td {
+  white-space: nowrap;
+}
+.research .market {
+  min-width: 0;
+}
+.research.presenting {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: var(--wash);
+  z-index: 2000;
+  padding: 3vh 6vw;
+}
+.presenting .research-title,
+.presenting .r-list.card {
+  display: none;
+}
+.presenting .r-layout {
+  display: block;
+  max-width: 1150px;
+  margin: auto;
+}
+@media (min-width: 966px) and (max-width: 1280px) {
+  .top nav button svg {
+    display: none;
+  }
+  .top nav button {
+    padding-inline: 7px;
+  }
+  .top .shell {
+    gap: 7px;
+  }
+}
+@media (max-width: 980px) {
+  .r-layout {
+    grid-template-columns: 1fr;
+  }
+  .research .r-list.card {
+    position: static;
+  }
+  .r-scroll {
+    flex-direction: row;
+    max-width: 100%;
+    padding-bottom: 6px;
+  }
+  .r-list {
+    min-width: 0;
+  }
+  .r-scroll button {
+    flex: none;
+  }
+  .r-scroll small {
+    max-width: 95px;
+  }
+}
+@media (max-width: 690px) {
+  .r-grid {
+    grid-template-columns: 1fr;
+  }
+  .research .card:not(.market) {
+    padding: 14px;
+  }
+  .r-pills button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .r-stat {
+    padding: 12px;
+  }
+  .research .form-control {
+    width: 100%;
+  }
+  .r-pills {
+    gap: 3px;
+  }
+}
+@media print {
+  .research .r-list.card,
+  .research .research-title,
+  .research .r-head .tools,
+  .r-pills,
+  .research button {
+    display: none !important;
+  }
+  .research .r-layout {
+    display: block;
+  }
+  .research.presenting {
+    position: static;
+    padding: 0;
+    overflow: visible;
+  }
+  .r-body {
+    display: block;
+  }
+  .r-body .card {
+    margin-bottom: 12px;
+  }
+  .r-scroll-x {
+    flex-wrap: wrap;
+  }
+  .r-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.r-print {
+  display: none;
+}
+@media print {
+  .r-body > .r-print {
+    display: block;
+    font-size: 10pt;
+    overflow-wrap: anywhere;
+  }
+  .r-body > .r-print ~ * {
+    display: none !important;
+  }
+  .r-print .r-next {
+    break-before: page;
+  }
+  .r-print .table td,
+  .r-print .table th {
+    font-size: 9pt;
+    padding: 5px;
+  }
+  .r-print .table {
+    min-width: 0;
+    width: 100%;
+  }
+  .r-print .card {
+    padding: 10px;
+  }
+  .r-print p {
+    margin: 5px 0;
+  }
+}

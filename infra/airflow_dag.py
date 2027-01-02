@@ -42,3 +42,38 @@ with DAG(
     publish = step("publish")
     tracking = step("track")
     check >> [external, publish] >> tracking
+
+with DAG(
+    "finagent_coverage",
+    start_date=datetime(2026, 1, 1, tzinfo=timezone.utc),
+    schedule="17 * * * *",
+    catchup=False,
+    max_active_runs=1,
+    default_args={
+        "retries": 1,
+        "retry_delay": timedelta(minutes=2),
+        "execution_timeout": timedelta(minutes=10),
+    },
+) as coverage:
+    accounts = PythonOperator(
+        task_id="accounts", python_callable=dispatch, op_args=["accounts"]
+    )
+    dividends = PythonOperator(
+        task_id="dividends", python_callable=dispatch, op_args=["dividends"]
+    )
+    quality = PythonOperator(
+        task_id="quality",
+        python_callable=dispatch,
+        op_args=["quality"],
+        trigger_rule="all_done",
+    )
+    [accounts, dividends] >> quality
+
+with DAG(
+    "finagent_registry",
+    start_date=datetime(2026, 1, 1, tzinfo=timezone.utc),
+    schedule="25 4 * * 1",
+    catchup=False,
+    max_active_runs=1,
+) as registry:
+    PythonOperator(task_id="registry", python_callable=dispatch, op_args=["registry"])

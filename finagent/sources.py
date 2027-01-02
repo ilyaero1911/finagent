@@ -70,6 +70,16 @@ from datetime import datetime, timezone
 
 LIVE = Path(os.environ.get("LIVE_DIR", ".cache/live"))
 RU = set(market) | {r["ticker"] for r in rows if r["currency"] == "RUB"}
+# Only locally validated MOEX equities enter the subscription universe.
+try:
+    directory = json.loads((LIVE / "tqbr.json").read_bytes())["items"]
+    RU.update(
+        t
+        for t in directory
+        if t.isascii() and t.isalnum() and t.isupper() and len(t) <= 12
+    )
+except (OSError, ValueError, TypeError, KeyError):
+    pass
 ALLOWED = RU | {"news"}
 
 

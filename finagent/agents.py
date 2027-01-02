@@ -5,7 +5,7 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from .finance import cite, intent, labels, numbers, rows, series, unit
+from .finance import cite, intent, labels, numbers, universe, series, unit
 from .search import CACHE, Search
 
 
@@ -28,6 +28,12 @@ class State(TypedDict, total=False):
 def plan(s):
     q = s["q"].lower()
     fields = intent(q)
+    if "почему" in q and "прибыл" in q:
+        fields = ["profit", "revenue", "margin", "operating", "sales_profit"]
+    if re.search("сколько (заработал|получил)", q) and not re.search(
+        "квартал|полугод|прогноз", q
+    ):
+        fields = ["profit"]
     if ("обзор" in q or "отчёт по" in q) and "найди в pdf" not in q:
         fields = ["revenue", "growth", "profit", "margin", "liquidity", "net"]
     if "выруч" in q and "чист" in q and "прибыл" in q and fields == ["profit"]:
@@ -55,7 +61,16 @@ def research(s):
         "NLMK": "нлмк|новолипецк",
         "PHOR": "фосагро",
     }
-    for r in rows:
+    ru.update(
+        {
+            "SBER": "сбер",
+            "ROSN": "роснефт",
+            "CHMF": "северстал",
+            "VTBR": "втб",
+            "OZON": "озон",
+        }
+    )
+    for r in universe.get():
         t = r["ticker"]
         aliases.setdefault(t, ru.get(t, r"\b" + re.escape(t.lower()) + r"\b"))
     names = [
@@ -79,7 +94,7 @@ def research(s):
         default = (
             s["standard"]
             if t == s["ticker"]
-            else next(r["standard"] for r in rows if r["ticker"] == t)
+            else next(r["standard"] for r in universe.get() if r["ticker"] == t)
         )
         standards = [
             k
@@ -106,7 +121,7 @@ lock = threading.Lock()
 def document(s):
     notes = []
     if (
-        not s["fields"]
+        (not s["fields"] or "почему" in s["q"].lower())
         and (CACHE / "index56.json").exists()
         and (
             "pdf" in s["q"].lower()
@@ -116,7 +131,7 @@ def document(s):
         for r in s["selection"][:3]:
             if "income_page" not in r:
                 continue
-            doc = f"{r['ticker']}-{max(2024, max(x['year'] for x in rows if x['url'] == r['url']))}"
+            doc = f"{r['ticker']}-{max(2024, max(x['year'] for x in universe.get() if x['url'] == r['url']))}"
             with lock:
                 hits = (
                     index()
@@ -173,7 +188,7 @@ def check(s):
         r = next(
             (
                 x
-                for x in rows
+                for x in universe.get()
                 if all(x[k] == f[k] for k in ["ticker", "standard", "year"])
             ),
             None,

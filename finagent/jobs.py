@@ -39,6 +39,12 @@ def track():
             ],
             "router_accuracy": read("reports/router.json")["lora"]["accuracy"],
         }
+        from .filings import read as saved
+
+        data = saved("data-quality", {})
+        for name in ("models", "brier", "bars", "firms", "statements", "better"):
+            if data.get(name) is not None:
+                scores["tqbr_" + name] = data[name]
         for i, f in enumerate(risk["folds"]):
             for k, v in f["models"].items():
                 scores[f"ap_{k}_fold{i + 1}"] = v["ap"]
@@ -80,6 +86,15 @@ def run(operation: str, authorization: str = Header(default="")):
         "Bearer " + os.environ["INTERNAL_TOKEN"], authorization
     ):
         raise HTTPException(401)
+    if operation in ("accounts", "dividends", "quality", "registry"):
+        from . import filings, dividends, operations, registry
+
+        return {
+            "accounts": lambda: filings.collect(10),
+            "dividends": lambda: dividends.collect(15),
+            "quality": operations.quality,
+            "registry": registry.collect,
+        }[operation]()
     if operation == "validate":
         return dict(documents=len(validate()), statements=len(rows))
     if operation == "sources":

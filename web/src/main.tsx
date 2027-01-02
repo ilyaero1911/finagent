@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
+  BookOpen,
   ArrowUpRight,
   CalendarDays,
   ChartColumnIncreasing,
@@ -43,6 +44,7 @@ import {
   Segments,
 } from "./ui";
 import Market from "./Market";
+import Research from "./Research";
 import "./style.css";
 type Row = {
   ticker: string;
@@ -86,6 +88,7 @@ const title = [
   "Риски",
   "Рынок",
   "Лаборатория",
+  "Компании",
 ];
 const icons = [
   LayoutGrid,
@@ -94,6 +97,7 @@ const icons = [
   ShieldCheck,
   Activity,
   FlaskConical,
+  BookOpen,
 ];
 function Evidence({ items }: { items: Source[] }) {
   return (
@@ -951,7 +955,7 @@ function App() {
             <img width={36} height={36} src="/mark.svg" alt="" />
             FinAgent
           </button>
-          <nav aria-label="Разделы">{[0, 2, 3, 4, 5].map(navButton)}</nav>
+          <nav aria-label="Разделы">{[0, 6, 2, 3, 4, 5].map(navButton)}</nav>
           <div className="tools">
             <button
               className="searchbutton"
@@ -990,13 +994,13 @@ function App() {
           </div>
           {open && (
             <div className="mobile-nav">
-              {[0, 2, 3, 4, 5, 1].map(navButton)}
+              {[0, 6, 2, 3, 4, 5, 1].map(navButton)}
             </div>
           )}
         </div>
       </header>
       <main className="shell">
-        <div className="context between">
+        <div className="context between" hidden={tab === 6}>
           <div className="firm-group">
             <button
               className="firm"
@@ -1109,6 +1113,9 @@ function App() {
           </div>
         </div>
         <section key={tab} className="pane">
+          {tab === 6 && (
+            <Research ticker={ticker} theme={theme} go={goToMarket} />
+          )}
           {tab === 0 && (
             <>
               <h1 className="visually-hidden">Финансовый обзор {company}</h1>
@@ -1251,6 +1258,14 @@ function App() {
                 company={company}
                 suggestions={[
                   ...suggestions,
+                  [
+                    "Факторы прибыли",
+                    "Почему изменилась чистая прибыль " +
+                      ticker +
+                      " за " +
+                      r.year +
+                      " год?",
+                  ],
                   ["Поиск в PDF", "Найди в PDF расходы на персонал"],
                 ]}
                 busy={busy}
@@ -1274,6 +1289,31 @@ function App() {
                         : "Требуется проверка"}
                     </span>
                   </div>
+                  {result.explanations?.map((e: any) => (
+                    <section
+                      className="factor-notes"
+                      key={e.ticker + e.standard}
+                    >
+                      <h2>
+                        {e.ticker} · {e.standard} · {e.year}
+                      </h2>
+                      {e.notes.map((s: string) => (
+                        <p key={s}>{s}</p>
+                      ))}
+                      <div className="tools">
+                        {e.sources.map((v: any) => (
+                          <a
+                            href={v.url}
+                            key={v.year}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Отчёт {v.year} ↗
+                          </a>
+                        ))}
+                      </div>
+                    </section>
+                  ))}
                   {result.facts?.length ? (
                     <div className="tiles">
                       {result.facts.map((f: any, i: number) => (

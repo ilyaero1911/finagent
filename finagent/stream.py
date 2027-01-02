@@ -21,6 +21,14 @@ ALOR = "wss://api.alor.ru/ws"
 TOKEN = "https://be.broker.ru/trade-api-keycloak/realms/tradeapi/protocol/openid-connect/token"
 
 
+class MarketUnauthorized(Exception):
+    """The market stream rejected a short-lived access credential."""
+
+
+class BrokerUnavailable(requests.RequestException):
+    """Transport, edge response or service incident. Never contains a response."""
+
+
 def exchange(secret):
     with requests.Session() as s:
         s.trust_env = False
@@ -34,14 +42,25 @@ def exchange(secret):
             allow_redirects=False,
             timeout=12,
         )
-        if r.status_code in (400, 401, 403):
-            raise PermissionError()
-        if r.status_code != 200:
-            raise requests.RequestException()
-        result = r.json()
-        access = result["access_token"]
-        updated = result.get("refresh_token") or secret
-        lifetime = int(result["expires_in"])
+        # A proxy/edge HTML 403 is not evidence that the refresh token expired.
+        try:
+            result = r.json()
+            if not isinstance(result, dict):
+                raise ValueError()
+            if r.status_code in (400, 401, 403) and result.get("error") in (
+                "invalid_grant",
+                "invalid_client",
+                "unauthorized_client",
+                "access_denied",
+            ):
+                raise PermissionError()
+            if r.status_code != 200:
+                raise BrokerUnavailable()
+            access = result["access_token"]
+            updated = result.get("refresh_token") or secret
+            lifetime = int(result["expires_in"])
+        except (ValueError, KeyError, TypeError, OverflowError):
+            raise BrokerUnavailable() from None
         if (
             not all(
                 isinstance(t, str)
@@ -57,7 +76,7 @@ def exchange(secret):
         return access, updated, lifetime
 
 
-def subscriptions(provider, token):
+def subscriptions(provider, token, symbols=None):
     if provider == "bcs":
         return [
             (
@@ -65,7 +84,10 @@ def subscriptions(provider, token):
                 dict(
                     subscribeType=0,
                     dataType=2,
-                    instruments=[dict(ticker=k, classCode="TQBR") for k in sorted(RU)],
+                    instruments=[
+                        dict(ticker=k, classCode="TQBR")
+                        for k in sorted(RU if symbols is None else symbols)
+                    ],
                 ),
             )
         ]
@@ -185,9 +207,19 @@ class Minutes:
         return dict(row, session=self.session, bar=bar)
 
 
-async def consume(ws, provider, token, write=publish, *, admit=None):
+async def consume(
+    ws,
+    provider,
+    token,
+    write=publish,
+    *,
+    admit=None,
+    renew_at=None,
+    symbols=None,
+    ack=None,
+):
     ids = {}
-    for ticker, sub in subscriptions(provider, token):
+    for ticker, sub in subscriptions(provider, token, symbols):
         if ticker:
             ids[sub["guid"]] = ticker
         await ws.send(json.dumps(sub))
@@ -201,6 +233,8 @@ async def consume(ws, provider, token, write=publish, *, admit=None):
     first = True
     deadline = time.monotonic() + 30
     while True:
+        if renew_at is not None and time.time() >= renew_at:
+            raise TimeoutError()
         if not (confirmed or rows) and time.monotonic() > deadline:
             raise TimeoutError()
         try:
@@ -213,7 +247,11 @@ async def consume(ws, provider, token, write=publish, *, admit=None):
             if msg.get("httpCode") in (401, 403) or any(
                 err.get("code") == "UNAUTHORIZED" for err in msg.get("errors") or []
             ):
+                if provider == "bcs":
+                    raise MarketUnauthorized()
                 raise PermissionError()
+            if symbols is not None and msg.get("ticker") not in symbols:
+                continue
             if (
                 provider == "bcs"
                 and msg.get("responseType") == "LastTradesSuccess"
@@ -222,6 +260,10 @@ async def consume(ws, provider, token, write=publish, *, admit=None):
             ) or (provider == "alor" and msg.get("httpCode") == 200):
                 confirmed = True
             row = decode(provider, msg, ids, datetime.now(timezone.utc))
+            if ack is not None and (
+                row or msg.get("responseType") == "LastTradesSuccess"
+            ):
+                ack.add(msg["ticker"])
             confirmed = confirmed or row is not None
         # A standby connection must not write either the heartbeat or minute bars.
         if confirmed and admit is not None:
@@ -246,6 +288,37 @@ async def consume(ws, provider, token, write=publish, *, admit=None):
             sent = time.monotonic()
 
 
+async def multiplex(channel, write, admit, symbols):
+    """The broker caps each WebSocket at 100 instruments. One publisher per worker."""
+    groups = [set(symbols[i : i + 100]) for i in range(0, len(symbols), 100)]
+    snapshots = {}
+    granted = False
+
+    def guard():
+        nonlocal granted
+        if not granted:
+            granted = admit is None or admit()
+        return granted
+
+    def publish_group(i, rows):
+        snapshots[i] = rows
+        if len(snapshots) == len(groups):
+            write({k: v for batch in snapshots.values() for k, v in batch.items()})
+
+    tasks = [
+        asyncio.create_task(
+            channel(group, lambda rows, i=i: publish_group(i, rows), guard)
+        )
+        for i, group in enumerate(groups)
+    ]
+    try:
+        await asyncio.gather(*tasks)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
 def refresh(secret, remember):
     access, updated, lifetime = exchange(secret)
     if remember and updated != secret:
@@ -253,7 +326,16 @@ def refresh(secret, remember):
     return access, updated, lifetime
 
 
-async def run(provider, secret, *, remember=None, report=None, admit=None):
+async def run(
+    provider,
+    secret,
+    *,
+    remember=None,
+    report=None,
+    admit=None,
+    history=None,
+    reload_secret=None,
+):
     from websockets.asyncio.client import connect
     from websockets.exceptions import ConnectionClosed, InvalidStatus
 
@@ -262,62 +344,127 @@ async def run(provider, secret, *, remember=None, report=None, admit=None):
             return exc
 
     def write(rows):
-        nonlocal published
+        nonlocal published, last_count, next_record
+        if (
+            report
+            and provider == "bcs"
+            and time.monotonic() >= next_record
+            and last_count != len(ack)
+        ):
+            last_count = len(ack)
+            next_record = time.monotonic() + 2
+            save(
+                "broker-subscriptions",
+                dict(at=now(), requested=len(RU), confirmed=sorted(ack)),
+            )
         publish(rows)
         published = True
         if report:
             report("connected")
 
     access = secret
-    expiry = float("inf") if provider == "alor" else 0
+    expires = None
+    wall = None
+    rejected = 0
     attempt = 0
     while True:
         started = time.monotonic()
         published = False
+        ack = set()
+        last_count = -1
+        next_record = 0
+        stage = "oauth_retry"
+        unauthorized = False
         try:
-            if time.monotonic() >= expiry:
+            if provider == "bcs" and (
+                expires is None or started >= expires or time.time() >= wall
+            ):
+                # CLOCK_MONOTONIC can pause during laptop sleep. Use the earlier
+                # of the wall-clock and monotonic deadlines, including inside recv.
+                if reload_secret is not None:
+                    secret = await asyncio.to_thread(reload_secret)
+                issued = time.time()
                 access, secret, lifetime = await asyncio.to_thread(
                     refresh, secret, remember
                 )
-                expiry = time.monotonic() + max(30, lifetime - 120)
+                if history is not None:
+                    history(access)
+                interval = max(1, lifetime - min(300, lifetime / 5))
+                expires, wall = started + interval, issued + interval
+            stage = "retry"
             headers = {"Authorization": "Bearer " + access} if provider == "bcs" else {}
-            async with Direct(
-                BCS if provider == "bcs" else ALOR,
-                additional_headers=headers,
-                ssl=ssl.create_default_context(cafile=certifi.where()),
-                proxy=None,
-                open_timeout=12,
-                close_timeout=2,
-                ping_interval=10,
-                ping_timeout=8,
-            ) as ws:
-                print(
-                    "WebSocket открыт. Ожидание свежих данных. Остановка — Ctrl+C.",
-                    flush=True,
-                )
-                await asyncio.wait_for(
-                    consume(ws, provider, access, write=write, admit=admit),
-                    timeout=None if provider == "alor" else expiry - time.monotonic(),
-                )
+
+            async def channel(group, deliver, guard):
+                async with Direct(
+                    BCS if provider == "bcs" else ALOR,
+                    additional_headers=headers,
+                    ssl=ssl.create_default_context(cafile=certifi.where()),
+                    proxy=None,
+                    open_timeout=12,
+                    close_timeout=2,
+                    ping_interval=10,
+                    ping_timeout=8,
+                ) as ws:
+                    await asyncio.wait_for(
+                        consume(
+                            ws,
+                            provider,
+                            access,
+                            write=deliver,
+                            admit=guard,
+                            renew_at=wall,
+                            symbols=group,
+                            ack=ack,
+                        ),
+                        timeout=None
+                        if provider == "alor"
+                        else expires - time.monotonic(),
+                    )
+
+            if provider == "bcs" and len(RU) > 100:
+                await multiplex(channel, write, admit, sorted(RU))
+            else:
+                await channel(None, write, admit)
         except PermissionError:
             raise
+        except MarketUnauthorized:
+            unauthorized = True
         except InvalidStatus as e:
-            if e.response.status_code in (401, 403):
-                raise PermissionError() from None
+            unauthorized = e.response.status_code in (401, 403)
+        except (ValueError, KeyError, TypeError):
+            if stage != "retry":
+                raise
+            stage = "protocol"
         except (ConnectionClosed, TimeoutError, OSError, requests.RequestException):
             pass
         finally:
             if published:
                 publish(None)
+        if published:
+            rejected = 0
+        if unauthorized:
+            if provider != "bcs":
+                raise PermissionError()
+            # Refresh once immediately, then back off if the feed itself
+            # denies the subscription. Never discard the user's stored key.
+            rejected += 1
+            if rejected == 1:
+                expires = None
+            stage = "subscription"
         if time.monotonic() - started > 60:
             attempt = 0
         attempt += 1
         if attempt > 6 and not report:
             raise RuntimeError()
         if report:
-            report("retry")
+            report(stage)
         print("Соединение прервано. Повторное подключение.", flush=True)
-        await asyncio.sleep(min(2 ** min(attempt - 1, 5), 30))
+        delay = min(2 ** min(attempt - 1, 5), 30)
+        if unauthorized and rejected > 1:
+            if not report:
+                raise PermissionError()
+            delay = 300
+        await asyncio.sleep(delay)
 
 
 if __name__ == "__main__":

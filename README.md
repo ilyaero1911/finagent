@@ -1,6 +1,6 @@
 # FinAgent · Moscow Exchange research
 
-[Русская документация](docs/ru.md) · [Experiments](notebooks/research.ipynb) · [API](finagent/api.py) · [Interface credits](web/NOTICE.md) · [CI](https://github.com/ilyaero1911/finagent/actions)
+[Компании и мониторинг](docs/enterprise.md) · [Русская документация](docs/ru.md) · [Experiments](notebooks/research.ipynb) · [API](finagent/api.py) · [Interface credits](web/NOTICE.md) · [CI](https://github.com/ilyaero1911/finagent/actions)
 
 **Why does X5 have two different 2025 revenue figures?** The consolidated [IFRS statement, PDF page 10](https://www.x5.ru/wp-content/uploads/2026/03/auditorskoe-zaklyuchenie-i-finansovaya-otchetnost_pao-kcz-iks-5_2025.pdf#page=10) reports RUB 4,642.034 billion. [Russian statutory accounts, line 2110](https://bo.nalog.gov.ru/organizations-card/12485548) show RUB 85.662 billion for the parent entity. Both figures are correct for their respective reporting scopes.
 

@@ -1,3 +1,4 @@
+from contextvars import ContextVar
 import json
 import re
 from pathlib import Path
@@ -63,9 +64,12 @@ def derive(v, prev=None):
     return {k: round(x, 3) for k, x in d.items()}
 
 
+universe = ContextVar("current_issuer_records", default=rows)
+
+
 def series(t, s):
     return sorted(
-        [r for r in rows if r["ticker"] == t and r["standard"] == s],
+        [r for r in universe.get() if r["ticker"] == t and r["standard"] == s],
         key=lambda x: x["year"],
     )
 

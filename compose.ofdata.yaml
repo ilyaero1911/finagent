@@ -1,0 +1,8 @@
+services:
+  api:
+    secrets: [ofdata]
+  replica:
+    secrets: [ofdata]
+secrets:
+  ofdata:
+    file: ./.runtime/ofdata
